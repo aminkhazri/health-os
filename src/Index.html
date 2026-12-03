@@ -852,9 +852,8 @@ function renderWorkout() {
 /** ○ on an exercise card: mark it done and slide the next one in. */
 function exDone(btn) {
   const on = btn.classList.toggle('on'); btn.textContent = on ? '✓' : '';
-  const slot = btn.closest('.slot'), deck = slot.parentElement, i = [...deck.children].indexOf(slot);
+  const deck = btn.closest('.slot').parentElement;
   deckPaint(deck);
-  if (on && i < deck.children.length - 1) setTimeout(() => deckGo(deck.id, i + 1), 250);
 }
 
 // ---------- Swipe decks ----------

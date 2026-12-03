@@ -46,6 +46,13 @@
   .gw-next { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; border: 1px solid var(--border); background: rgba(255,255,255,.04); }
   .gw-next small { display: block; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
   .gw-next b { font-size: 17px; }
+  .gw-next .t { flex: 1; min-width: 0; }
+  .gw-next .g { display: block; font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .gw-next.soon { border-color: rgba(184,242,62,.35); background: rgba(184,242,62,.06); animation: gwPop .35s ease-out; }
+  .gw-next.soon small { color: var(--lime); }
+  .gw-links { display: flex; justify-content: space-between; gap: 10px; }
+  .gw-links button { background: none; border: 0; box-shadow: none; padding: 6px 2px; margin: 0; width: auto; font-size: 14px; color: var(--text-secondary); }
+  .gw-links button.sure { color: #ff9a7a; }
   .gw-done { text-align: center; }
   .gw-done h3 { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 40px; margin: 0 0 6px; text-transform: uppercase;
     background: linear-gradient(180deg, #f1ffc4, var(--lime)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -75,7 +82,7 @@ function gwStart() {
   const list = cards.map(card => {
     const ex = card.dataset.ex, tg = gwTarget(ex), P = gwParse(ex, tg), L = D.last[ex] || {};
     const lastReps = String(L.reps || '').split(/[^0-9.]+/).map(Number).filter(x => x > 0);
-    return Object.assign({ ex, tg, card, L, lastReps, done: [] }, P);
+    return Object.assign({ ex, tg, card, L, lastReps, done: [], sets0: P.sets }, P);
   });
   ensureAudio(); keepAwake(true);
   GW = { list, i: 0, set: 1, phase: 'work', t0: Date.now(), tick: null, clock: null };
@@ -99,20 +106,40 @@ function gwExercise() {
 function gwSegs() {
   [...$('gwSegs').children].forEach((s, i) => { const E = GW.list[i]; s.firstChild.style.width = (i < GW.i ? 100 : i === GW.i ? Math.min(100, E.done.length / E.sets * 100) : 0) + '%'; });
 }
+/** The "Up next" card: the next exercise's name, goal and what you did last time. */
+function gwNextCard(nextE, label, soon) {
+  if (!nextE) return `<div class="gw-next${soon ? ' soon' : ''}"><div class="t"><small>${label || 'Up next'}</small><b>Last exercise</b><span class="g">Finish this one and the workout is done.</span></div></div>`;
+  const L = nextE.L || {}, last = L.date ? `Last: ${L.sets ?? '?'}×${L.reps || '?'}${L.weight ? ' @ ' + L.weight + ' lb' : ''}` : 'First time: start light';
+  return `<div class="gw-next${soon ? ' soon' : ''}"><div class="t"><small>${label || 'Up next'}</small><b>${esc(nextE.ex)}</b><span class="g">${nextE.tg ? 'Goal ' + esc(nextE.tg) + ' · ' : ''}${esc(last)}</span></div></div>`;
+}
+/** The small links under the main buttons: go back an exercise, or start this one over. */
+function gwLinks() {
+  const E = gwCur();
+  return `<div class="gw-links">${GW.i > 0 ? '<button onclick="gwPrev()">‹ Previous exercise</button>' : '<span></span>'}${E.done.length ? '<button onclick="gwRestartEx(this)">↺ Restart exercise</button>' : ''}</div>`;
+}
 function gwWork() {
-  const E = gwCur(); GW.phase = 'work'; clearInterval(GW.tick);
+  const E = gwCur(), nextE = GW.list[GW.i + 1]; GW.phase = 'work'; clearInterval(GW.tick);
   if (!$('gwMid').firstChild && (D.videos || {})[E.ex]) $('gwMid').innerHTML = `<div class="gw-vid">${clipHTML(E.ex)}</div>`;
   const prev = E.done[E.done.length - 1], idx = E.done.length;
+  if (idx >= E.sets) {   // every planned set is logged (you came back to it): offer another set, or move on when you're ready
+    $('gwBody').innerHTML = `<div class="gw-set"><b>All ${E.done.length} sets logged</b><span>${E.done.map(d => d.r).join(', ')} ${E.hold ? 's' : 'reps'}</span></div>
+      ${gwNextCard(nextE, 'Up next', true)}
+      <button class="primary gw-go" onclick="gwNextEx()">${nextE ? '▶ Start ' + esc(nextE.ex) : '✓ Finish workout'}</button>
+      <div class="gw-row"><button class="btn2" onclick="gwMoreSet()">+ One more set</button></div>${gwLinks()}`;
+    return;
+  }
   const w = prev ? prev.w : (E.L.weight ?? ''), r = prev ? prev.r : (E.lastReps[idx] || E.lastReps[0] || E.hi || 10);
   const lastTxt = E.L.date ? `Last: ${E.L.sets ?? '?'}×${E.L.reps || '?'}${E.L.weight ? ' @ ' + E.L.weight + ' lb' : ''}` : 'First time: start light';
+  const lastSet = idx + 1 >= E.sets;   // on the final set, show what's coming so you can get it ready
   $('gwBody').innerHTML = `
     <div class="gw-set"><b>Set ${idx + 1} <small style="font-size:18px;color:var(--text-muted)">/ ${E.sets}</small></b><span>${E.tg ? 'Goal ' + esc(E.tg) + '<br>' : ''}${esc(lastTxt)}</span></div>
     <div class="gw-steps">
       <div class="gw-step"><label>${E.hold ? 'Extra weight' : 'Weight'} lb</label><div class="r"><button onclick="gwBump('gwW',-5)">−</button><input id="gwW" inputmode="decimal" type="number" value="${w ?? ''}" placeholder="–"><button onclick="gwBump('gwW',5)">+</button></div></div>
       <div class="gw-step"><label>${E.hold ? 'Seconds' : 'Reps'}</label><div class="r"><button onclick="gwBump('gwR',${E.hold ? -5 : -1})">−</button><input id="gwR" inputmode="numeric" type="number" value="${r}"><button onclick="gwBump('gwR',${E.hold ? 5 : 1})">+</button></div></div>
     </div>
+    ${lastSet ? gwNextCard(nextE, 'Last set · up next', true) : ''}
     ${E.hold ? `<button class="primary gw-go" onclick="gwHold()">▶ Start ${r}-second hold</button>` : `<button class="primary gw-go" onclick="gwSetDone()">✓ Set done</button>`}
-    <div class="gw-row"><button class="btn2" onclick="gwSkip()">Skip exercise</button>${E.done.length ? '<button class="btn2" onclick="gwNextEx()">Finish exercise</button>' : ''}</div>`;
+    <div class="gw-row"><button class="btn2" onclick="gwSkip()">Skip exercise</button>${E.done.length ? '<button class="btn2" onclick="gwNextEx()">Finish exercise</button>' : ''}</div>${gwLinks()}`;
   if (E.hold) $('gwR').oninput = () => { const b = $('gwBody').querySelector('.gw-go'); if (b) b.textContent = `▶ Start ${Number($('gwR').value) || 0}-second hold`; };
 }
 function gwBump(id, d) { const el = $(id), v = Math.max(0, (Number(el.value) || 0) + d); el.value = v; if (el.oninput) el.oninput(); if (navigator.vibrate) navigator.vibrate(6); }
@@ -124,8 +151,9 @@ function gwRing(total, label, cls) {
   return C;
 }
 function gwCountdown(total, label, cls, onEnd) {
-  clearInterval(GW.tick); let left = total; const C = gwRing(total, label, cls);
+  clearInterval(GW.tick); const full = total; let left = total; const C = gwRing(total, label, cls);
   GW.left = () => left; GW.add = s => { left += s; total += s; };
+  GW.restart = () => { if (GW.phase === 'hold') GW.holdStart = Date.now(); tone(520, 0.12); gwCountdown(full, label, cls, onEnd); };   // the same timer again, from full
   GW.tick = setInterval(() => {
     left--; if (left >= 1 && left <= 3) tone(700, 0.12);
     const n = $('gwN'), a = $('gwArc'); if (!n) return clearInterval(GW.tick);
@@ -136,7 +164,7 @@ function gwCountdown(total, label, cls, onEnd) {
 function gwHold() {
   const secs = Number($('gwR').value) || 30, w = $('gwW').value;
   GW.phase = 'hold'; tone(520, 0.25);
-  $('gwBody').innerHTML = `<div class="gw-row"><button class="btn2" onclick="gwHoldEnd(${secs}, '${w}', true)">Stop early</button></div>`;
+  $('gwBody').innerHTML = `<div class="gw-row"><button class="btn2" onclick="GW.restart()">↺ Restart hold</button><button class="btn2" onclick="gwHoldEnd(${secs}, '${w}', true)">Stop early</button></div>`;
   const start = Date.now();
   GW.holdStart = start;
   gwCountdown(secs, 'Hold · breathe', 'hold', () => gwHoldEnd(secs, w, false));
@@ -160,16 +188,42 @@ function gwRest(exerciseDone) {
   if (exerciseDone && !nextE) return gwFinish();
   GW.phase = 'rest';
   const secs = E.hold ? 45 : (BD_EX[E.ex] && BD_EX[E.ex].k === 'w') ? 90 : 60;
-  const upNext = exerciseDone ? `<small>Up next</small><b>${esc(nextE.ex)}</b>` : `<small>Up next</small><b>Set ${E.done.length + 1} of ${E.sets}</b>`;
-  $('gwBody').innerHTML = `<div class="gw-next"><div style="flex:1">${upNext}</div></div>
-    <div class="gw-row"><button class="btn2" onclick="GW.add && GW.add(15)">+15 s</button><button class="btn2" onclick="gwAfterRest(${exerciseDone})">Skip rest</button></div>`;
-  gwCountdown(secs, 'Rest', '', () => { tone(520, 0.3); gwAfterRest(exerciseDone); });
+  const left = E.sets - E.done.length;
+  const upNext = exerciseDone ? gwNextCard(nextE, 'Up next', true)
+    : `<div class="gw-next"><div class="t"><small>Up next</small><b>Set ${E.done.length + 1} of ${E.sets}</b>${left === 1 ? `<span class="g">Last set. Then: ${esc(nextE ? nextE.ex : 'finish the workout')}</span>` : ''}</div></div>`;
+  $('gwBody').innerHTML = `${upNext}
+    <div class="gw-row"><button class="btn2" onclick="GW.add && GW.add(15)">+15 s</button><button class="btn2" onclick="GW.restart && GW.restart()">↺ Restart timer</button><button class="btn2" onclick="gwAfterRest(${exerciseDone})">${exerciseDone ? "I'm ready" : 'Skip rest'}</button></div>
+    ${exerciseDone ? '<div class="gw-links"><span></span><button onclick="gwMoreSet()">+ One more set</button></div>' : ''}`;
+  // When the rest runs out between sets, the next set's screen comes up (it has no timer). After the last set it waits for you instead.
+  gwCountdown(secs, 'Rest', '', () => { tone(520, 0.3); if (navigator.vibrate) navigator.vibrate([20, 40, 20]); exerciseDone ? gwReady() : gwAfterRest(false); });
+}
+/** Rest is over after an exercise's last set: nothing moves on until you tap. */
+function gwReady() {
+  clearInterval(GW.tick); GW.phase = 'ready';
+  const nextE = GW.list[GW.i + 1];
+  const arc = $('gwArc'); if (arc) arc.style.opacity = 0;   // an empty ring would leave a dot from the round line end
+  const n = $('gwN'); if (n) { n.textContent = '✓'; const sp = n.nextElementSibling; if (sp) sp.textContent = 'Rest done'; }
+  $('gwBody').innerHTML = `${gwNextCard(nextE, 'Up next', true)}
+    <button class="primary gw-go" onclick="gwNextEx()">▶ Start ${esc(nextE.ex)}</button>
+    <div class="gw-row"><button class="btn2" onclick="GW.restart && GW.restart()">↺ Rest again</button><button class="btn2" onclick="gwMoreSet()">+ One more set</button></div>`;
 }
 function gwAfterRest(exerciseDone) { clearInterval(GW.tick); if (exerciseDone) return gwNextEx(); $('gwMid').innerHTML = ''; gwWork(); }
 function gwNextEx() {
   clearInterval(GW.tick);
   if (GW.i >= GW.list.length - 1) return gwFinish();
   GW.i++; deckGo('exlist', GW.i); gwExercise();
+}
+/** Go back to the exercise before. Its logged sets stay. */
+function gwPrev() { clearInterval(GW.tick); if (GW.i <= 0) return; GW.i--; deckGo('exlist', GW.i); gwExercise(); }
+/** Add a set beyond the plan to the current exercise. */
+function gwMoreSet() { clearInterval(GW.tick); const E = gwCur(); E.sets = E.done.length + 1; $('gwMid').innerHTML = ''; gwSegs(); gwWork(); }
+/** Start the current exercise over: clears the sets logged for it (asks for a second tap first). */
+function gwRestartEx(btn) {
+  if (!btn.classList.contains('sure')) { btn.classList.add('sure'); btn.textContent = "Tap again to clear this exercise's sets"; setTimeout(() => { if (btn.isConnected) { btn.classList.remove('sure'); btn.textContent = '↺ Restart exercise'; } }, 3500); return; }
+  clearInterval(GW.tick); const E = gwCur(); E.done = []; E.sets = E.sets0;
+  const ins = E.card.querySelectorAll('input'); ins.forEach(i => { i.value = ''; });
+  const ck = E.card.querySelector('.check'); ck.classList.remove('on'); ck.textContent = ''; deckPaint($('exlist'));
+  toast('Exercise restarted'); gwExercise();
 }
 function gwSkip() { const E = gwCur(); if (E.done.length) gwWrite(E); gwNextEx(); }
 /** Copy what was logged into the exercise card and tick it. */
