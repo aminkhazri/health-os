@@ -10,6 +10,7 @@
 <?!= include('Parser'); ?>
 <?!= include('Energy'); ?>
 <?!= include('Coach'); ?>
+<?!= include('Ready'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -442,6 +443,12 @@
   nav { background: rgba(8,11,17,.72); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); border-top: 1px solid var(--border); }
   nav button.on { box-shadow: inset 0 3px 0 var(--lime); text-shadow: 0 0 12px rgba(184,242,62,.6); background: radial-gradient(60% 80% at 50% 0%, rgba(184,242,62,.12), transparent 70%); }
   .toast { border-radius: 14px; box-shadow: var(--lime-glow); }
+  .ready-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-weight: 800; font-family: var(--display); letter-spacing: .04em; text-transform: uppercase; font-size: 14px; }
+  .ready-chip b { font-size: 18px; } .ready-go { background: rgba(184,242,62,.16); color: var(--lime); }
+  .ready-normal { background: rgba(45,212,191,.14); color: var(--teal); } .ready-easy { background: rgba(255,154,90,.16); color: #ffb36b; }
+  .ready-parts { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-muted); } .ready-parts li { margin: 2px 0; }
+  .ready-flag { margin-top: 8px; font-size: 14px; color: #ffb36b; }
+  .ready-mini { margin-top: 12px; font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .coach { display: flex; gap: 6px; align-items: baseline; margin-top: 6px; font-size: 14px; line-height: 1.35; color: var(--text-secondary); }
   .coach i { font-style: normal; font-weight: 800; flex: 0 0 auto; }
   .coach.k-up i, .coach.k-up b { color: var(--lime); } .coach.k-down i { color: #ffb36b; } .coach.k-harder i, .coach.k-maxed i { color: var(--teal); }
@@ -484,6 +491,7 @@
       </div>
       <label class="f" style="margin-top:12px">Energy</label>
       <div class="seg" id="energy"></div>
+      <div class="ready-mini" id="readyMini"></div>
       <details class="ritual"><summary>Morning ritual · about 10 minutes, same order every day</summary>
         <ol><li>Bathroom, then weigh in</li><li>Sit still 1 minute: slow breaths (in 4, out 6) while the watch reads your heart rate</li><li>Log weight, sleep, heart rate and energy above</li><li>Big glass of water</li>
         <li>Wake-up stretch: <a href="#" onclick="show('str');return false" style="color:var(--lime)">open the Stretch tab</a> and press Start Wake-up (5 min)</li><li>Breakfast, and log it</li></ol></details>
@@ -559,6 +567,7 @@
 
   <!-- WORKOUT -->
   <section class="tab" id="t-work">
+    <div class="card" id="readyCard" hidden></div>
     <div class="card">
       <h2>Session</h2>
       <div class="seg scroll" id="letter"></div>
@@ -830,6 +839,7 @@ function saveDay() {
 // Next-session advice (Coach.html): the icon in front of the line on each exercise card and in the guided player.
 const COACH_ICON = { up: '↑', down: '↓', same: '→', harder: '★', maxed: '★', logw: '✎', first: '•', nodata: '✎' };
 function renderWorkout() {
+  renderReady();
   if (!$('wdate').value) { $('wdate').value = D.today; $('wdate').max = D.today; letter = D.next; }
   const WI = D.workoutInfo || { names: {}, targets: {} };
   const PR = D.projects || {};
@@ -850,7 +860,7 @@ function renderWorkout() {
     const L = D.last[ex], tg = WI.targets[ex] || (P && P.targets[ex]);
     const goal = tg ? `<b>Goal ${tg}</b> · ` : '', tgSets = (String(tg || '').match(/^(\d+)\s*(?:×|rounds)/) || [])[1];
     const hint = goal + (L ? `Last: ${L.sets ?? '?'}×${L.reps || '?'}${L.weight ? ' @ ' + L.weight + ' lb' : ''} (${fmtDate(L.date)})` : P ? 'first time, start easy' : 'first time, pick a light weight');
-    const C = coachNext(ex, tg, historyOf(ex, D.wlog), isHold(ex) || /\d\s*s\b/.test(tg || '')), wNext = C.w != null ? C.w : (L && L.weight != null ? L.weight : '');
+    const C = easeCoach(coachNext(ex, tg, historyOf(ex, D.wlog), isHold(ex) || /\d\s*s\b/.test(tg || '')), RD && RD.level), wNext = C.w != null ? C.w : (L && L.weight != null ? L.weight : '');
     return `<div class="slot"><div class="ex card slide" data-ex="${ex.replace(/"/g,'&quot;')}">
       <div class="slide-n">${i + 1} of ${list.length}</div>
       <div class="exhead"><div class="name">${ex}${isHold(ex) ? ' <span class="hold-tag">HOLD</span>' : ''}</div><button class="demo" data-v="${esc(ex)}" onclick="demo(this.dataset.v)">▶ Demo</button><button class="check" onclick="exDone(this)" aria-label="Done"></button></div>
@@ -1241,6 +1251,29 @@ function renderFolds() {
   $('sum-goals').textContent = `${done.length} of ${chips.length} done` + (left.length ? ' · left: ' + left.join(', ') : ' ✓');
   const nt = $('notes').value.trim();
   $('sum-notes').textContent = nt ? (nt.length > 60 ? nt.slice(0, 60) + '…' : nt) : 'No notes';
+  renderReady();
+}
+
+// ---------- Readiness: how hard to train today, from this morning's sleep, energy and resting heart rate (see Ready.html) ----------
+let RD = null;   // today's reading, used by the Workout tab and the guided player
+function readyNow() {
+  if (!D) return null;
+  const hist = D.series.map(x => ({ d: x.d, s: x.s, hr: x.hr }));
+  let t;
+  if (curDate === D.today) t = { sleep: Number($('s').value) || null, hr: Number($('hr').value) || null, energy: [...$('energy').children].findIndex(b => b.classList.contains('on')) + 1 || null };
+  else { const x = D.series.find(r => r.d === D.today) || {}; t = { sleep: x.s, hr: x.hr }; }   // looking at another day: today's saved numbers
+  return readiness(t, hist, D.today);
+}
+function renderReady() {
+  RD = readyNow();
+  const mini = $('readyMini'), card = $('readyCard');
+  if (mini) mini.innerHTML = curDate === D.today && RD ? `<span class="ready-chip ready-${RD.level}"><b>${RD.score}</b>${RD.headline}</span><span class="muted">today's training readiness</span>` : '';
+  if (!card) return;
+  if (!RD) { card.hidden = false; card.innerHTML = `<h2>Today's readiness</h2><div class="muted">Log this morning's sleep, energy and resting heart rate on the Today tab to see how hard to train today.</div>`; return; }
+  card.hidden = false;
+  card.innerHTML = `<h2>Today's readiness</h2><span class="ready-chip ready-${RD.level}"><b>${RD.score}</b>${RD.headline}</span>
+    <p style="margin:10px 0 0">${esc(RD.advice)}</p>${RD.flag ? `<div class="ready-flag">⚠️ ${esc(RD.flag)}</div>` : ''}
+    <ul class="ready-parts">${RD.parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`;
 }
 $('t-today').addEventListener('input', () => renderFolds());
 $('t-today').addEventListener('click', () => setTimeout(renderFolds, 0));

@@ -1,0 +1,70 @@
+<script>
+/**
+ * Readiness: how hard to train today, from this morning's check-in.
+ * Pure functions (no DOM, no Google services), unit-tested in Node (tests/ready.test.js).
+ *
+ * Three signals, each turned into 0–1 and weighted:
+ *   sleep      45%   5 h or less counts 0, 7.5 h or more counts 1. Three short nights in a row lower it further.
+ *   energy     35%   how you rate yourself, 1–5. Self-rating is one of the better predictors of a good session.
+ *   resting HR 20%   compared with your own usual (the median of the last two weeks). A few beats above usual
+ *                    often means poor recovery, stress or getting sick. It gets a smaller weight because a
+ *                    reading taken by hand varies a lot.
+ * Missing signals are left out and the rest re-weighted, so any one of them is enough to give a reading.
+ * Score 70+ = go, 45–69 = normal, under 45 = easy.
+ */
+(function (root) {
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const median = a => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+  /**
+   * today:   { sleep, energy (1–5), hr }  (any may be missing)
+   * history: [{ d: 'yyyy-mm-dd', s: sleep, hr }] — earlier days; days on or after todayKey are ignored
+   * Returns null when nothing has been logged this morning, otherwise
+   * { score, level: 'go' | 'normal' | 'easy', parts: [text], headline, advice, flag }
+   */
+  function readiness(today, history, todayKey) {
+    const t = today || {}, past = (history || []).filter(x => x.d < todayKey);
+    const sig = [], parts = [];
+    if (t.sleep > 0) {
+      const last2 = past.slice(-2).map(x => x.s).filter(x => x > 0), avg3 = (t.sleep + last2.reduce((a, x) => a + x, 0)) / (1 + last2.length);
+      let v = clamp((t.sleep - 5) / 2.5, 0, 1); if (last2.length === 2 && avg3 < 6) v = Math.max(0, v - 0.15);
+      sig.push([v, 0.45]);
+      parts.push(`Sleep ${t.sleep} h${t.sleep >= 7 ? ', good' : t.sleep < 6 ? ', short' : ''}${last2.length === 2 && avg3 < 6 ? `, and ${avg3.toFixed(1)} h a night over 3 nights` : ''}`);
+    }
+    if (t.energy >= 1) { sig.push([(t.energy - 1) / 4, 0.35]); parts.push(`Energy ${t.energy}/5`); }
+    let flag = null;
+    if (t.hr > 0) {
+      const base = past.slice(-14).map(x => x.hr).filter(x => x > 0);
+      if (base.length >= 5) {
+        const m = median(base), d = t.hr - m;
+        sig.push([clamp(1 - (d - 2) / 8, 0, 1), 0.2]);
+        parts.push(`Resting HR ${t.hr}, ${Math.abs(Math.round(d)) < 2 ? 'about your usual' : Math.round(Math.abs(d)) + (d > 0 ? ' above' : ' below') + ' your usual'} ${Math.round(m)}`);
+        // A reading taken by hand can be off by a lot, so a high one only raises a warning when another signal agrees.
+        if (d >= 12 && ((t.energy >= 1 && t.energy <= 3) || (t.sleep > 0 && t.sleep < 6))) flag = 'Your resting heart rate is well above normal and you are not feeling great. If you feel run down or ill, rest today: training while sick slows recovery.';
+        else if (d >= 12) parts[parts.length - 1] += ' (much higher than usual: re-check after a minute sitting still)';
+      } else parts.push(`Resting HR ${t.hr} (needs ${5 - base.length} more mornings to learn your usual)`);
+    }
+    if (!sig.length) return null;
+    const w = sig.reduce((a, x) => a + x[1], 0), score = Math.round(sig.reduce((a, x) => a + x[0] * x[1], 0) / w * 100);
+    const level = score >= 70 ? 'go' : score >= 45 ? 'normal' : 'easy';
+    const headline = { go: 'Go hard', normal: 'Normal day', easy: 'Easy day' }[level];
+    const advice = {
+      go: "You're well recovered. Go for the coach's targets and push the last set of each exercise.",
+      normal: "Train as planned, but don't chase extra reps: stop each set with 1–2 good reps left.",
+      easy: 'Recovery is low. Keep the same weights as last time and drop one set from each exercise, or swap the session for a stretch routine and a 20–30 minute walk.',
+    }[level];
+    return { score, level, parts, headline, advice, flag };
+  }
+
+  /** On an easy day, hold the weight instead of going up, and aim for the bottom of the range. */
+  function easeCoach(C, level) {
+    if (!C || level !== 'easy' || C.kind !== 'up') return C;
+    const w = C.w - 5;
+    return Object.assign({}, C, { kind: 'same', w, aim: C.aim, text: `Easy day: stay at ${w} lb today and go up next session.` });
+  }
+
+  const api = { readiness, easeCoach };
+  Object.assign(root, api);
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
