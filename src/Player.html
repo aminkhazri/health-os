@@ -82,7 +82,8 @@ function gwStart() {
   const list = cards.map(card => {
     const ex = card.dataset.ex, tg = gwTarget(ex), P = gwParse(ex, tg), L = D.last[ex] || {};
     const lastReps = String(L.reps || '').split(/[^0-9.]+/).map(Number).filter(x => x > 0);
-    return Object.assign({ ex, tg, card, L, lastReps, done: [], sets0: P.sets }, P);
+    const C = coachNext(ex, tg, historyOf(ex, D.wlog), P.hold);   // what to aim for today, from your last sessions
+    return Object.assign({ ex, tg, card, L, lastReps, C, done: [], sets0: P.sets }, P);
   });
   ensureAudio(); keepAwake(true);
   GW = { list, i: 0, set: 1, phase: 'work', t0: Date.now(), tick: null, clock: null };
@@ -128,11 +129,13 @@ function gwWork() {
       <div class="gw-row"><button class="btn2" onclick="gwMoreSet()">+ One more set</button></div>${gwLinks()}`;
     return;
   }
-  const w = prev ? prev.w : (E.L.weight ?? ''), r = prev ? prev.r : (E.lastReps[idx] || E.lastReps[0] || E.hi || 10);
+  const aim = E.C && E.C.aim, w = prev ? prev.w : (E.C && E.C.w != null ? E.C.w : (E.L.weight ?? ''));
+  const r = prev ? prev.r : (aim ? (aim[idx] ?? aim[aim.length - 1]) : (E.lastReps[idx] || E.lastReps[0] || E.hi || 10));
   const lastTxt = E.L.date ? `Last: ${E.L.sets ?? '?'}×${E.L.reps || '?'}${E.L.weight ? ' @ ' + E.L.weight + ' lb' : ''}` : 'First time: start light';
   const lastSet = idx + 1 >= E.sets;   // on the final set, show what's coming so you can get it ready
   $('gwBody').innerHTML = `
     <div class="gw-set"><b>Set ${idx + 1} <small style="font-size:18px;color:var(--text-muted)">/ ${E.sets}</small></b><span>${E.tg ? 'Goal ' + esc(E.tg) + '<br>' : ''}${esc(lastTxt)}</span></div>
+    ${E.C && idx === 0 ? `<div class="coach k-${E.C.kind}" style="margin-top:-4px"><i>${COACH_ICON[E.C.kind] || '•'}</i><span>${esc(E.C.text)}</span></div>` : ''}
     <div class="gw-steps">
       <div class="gw-step"><label>${E.hold ? 'Extra weight' : 'Weight'} lb</label><div class="r"><button onclick="gwBump('gwW',-5)">−</button><input id="gwW" inputmode="decimal" type="number" value="${w ?? ''}" placeholder="–"><button onclick="gwBump('gwW',5)">+</button></div></div>
       <div class="gw-step"><label>${E.hold ? 'Seconds' : 'Reps'}</label><div class="r"><button onclick="gwBump('gwR',${E.hold ? -5 : -1})">−</button><input id="gwR" inputmode="numeric" type="number" value="${r}"><button onclick="gwBump('gwR',${E.hold ? 5 : 1})">+</button></div></div>

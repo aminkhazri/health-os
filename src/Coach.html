@@ -1,0 +1,81 @@
+<script>
+/**
+ * Coach: what to lift next time, from what you did last time ("double progression").
+ * Pure functions (no DOM, no Google services), unit-tested in Node (tests/coach.test.js).
+ *
+ * Double progression, the standard way to get stronger with a rep range like "3 × 8–12":
+ *   1. keep the weight and add reps, session by session, until every set reaches the top of the range (12)
+ *   2. then go up one step in weight (5 lb), which drops you back toward the bottom of the range (8), and repeat
+ * If you fall short of the bottom of the range two sessions in a row at the same weight, drop one step and build back.
+ * Holds work the same way with seconds instead of reps. Bodyweight moves can't add weight, so at the top of the range
+ * the advice is to make the move harder (slower lowering or a harder version).
+ */
+(function (root) {
+  const STEP = 5, MAX = 50, MIN = 5;     // dumbbells go up in 5 lb steps; the heaviest pair at home is 50 lb
+  const WEIGHTED = /dumbbell|goblet|kettlebell|barbell|weighted|\bdb\b/i;
+
+  /** "3 × 8–12" → { sets: 3, lo: 8, hi: 12 }; "2 × 30–45 s each side" → { sets: 2, lo: 30, hi: 45 } */
+  function parseTarget(tg) {
+    tg = String(tg || '');
+    const sets = Number((tg.match(/^(\d+)/) || [])[1]) || 3;
+    const rg = tg.match(/×\s*(\d+)\s*[–-]\s*(\d+)/), one = tg.match(/×\s*(\d+)/);
+    const lo = rg ? Number(rg[1]) : one ? Number(one[1]) : null, hi = rg ? Number(rg[2]) : lo;
+    return { sets, lo, hi };
+  }
+  /** "12,12,10" → [12, 12, 10]; a single "10" with 3 sets → [10, 10, 10] */
+  function parseReps(reps, sets) {
+    const r = String(reps || '').split(/[^0-9.]+/).map(Number).filter(x => x > 0);
+    return r.length === 1 && sets > 1 ? Array(sets).fill(r[0]) : r;
+  }
+
+  /**
+   * ex:   exercise name
+   * tg:   its target, e.g. "3 × 8–12"
+   * hist: past sessions for this exercise, oldest first: [{ date, sets, reps: '12,12,10', weight }]
+   * hold: true for timed holds (reps are seconds)
+   * Returns { kind, w, aim, text }:
+   *   kind  'first' | 'nodata' | 'logw' | 'up' | 'same' | 'down' | 'harder' | 'maxed'
+   *   w     suggested weight in lb (null for bodyweight, or when unknown)
+   *   aim   reps (or seconds) to aim for on each set, e.g. [9, 9, 8]
+   *   text  one short line to show
+   */
+  function coachNext(ex, tg, hist, hold) {
+    const T = parseTarget(tg), unit = hold ? 's' : '';
+    const done = (hist || []).filter(h => String(h.reps || '').trim() !== '' || h.weight > 0);
+    if (!done.length && (hist || []).length) return { kind: 'nodata', w: null, aim: null, text: 'No reps were logged last time. Log them this time, so next session can suggest a target.' };
+    if (!done.length) return { kind: 'first', w: null, aim: null, text: hold ? 'First time: hold at about 8/10 effort.' : WEIGHTED.test(ex) ? 'First time: pick a weight you could lift 2–3 more times.' : 'First time: stop 2 reps before you would fail.' };
+    const last = done[done.length - 1], w = last.weight > 0 ? last.weight : null, weighted = !!w || WEIGHTED.test(ex);
+    const r = parseReps(last.reps, last.sets || T.sets);
+    if (!T.lo || !r.length) return { kind: 'same', w, aim: null, text: w ? `Same ${w} lb as last time.` : 'Same as last time.' };
+    if (weighted && !w && !hold) return { kind: 'logw', w: null, aim: null, text: 'Enter the weight you use this time, so next session can suggest one.' };
+    const sets = T.sets, full = r.length >= sets;
+    const allTop = full && r.slice(0, sets).every(x => x >= T.hi), anyLow = !full || r.slice(0, sets).some(x => x < T.lo);
+    const list = a => a.map(x => x + unit).join(', ');
+
+    if (allTop) {
+      if (weighted && w && w + STEP <= MAX) return { kind: 'up', w: w + STEP, aim: Array(sets).fill(T.lo), text: `You hit ${T.hi}${unit} on every set at ${w} lb. Go up to ${w + STEP} lb and aim for ${T.lo}${unit}+.` };
+      if (weighted && w) return { kind: 'maxed', w, aim: Array(sets).fill(T.hi), text: `${w} lb is your heaviest dumbbell. Add a set, or slow the lowering to 3 seconds.` };
+      if (hold) return { kind: 'harder', w, aim: Array(sets).fill(T.hi), text: `Top of the range on every set. Hold ${T.hi + 5} s, or add weight.` };
+      return { kind: 'harder', w: null, aim: Array(sets).fill(T.hi), text: 'Top of the range on every set. Slow the lowering to 3 seconds, or move to a harder version.' };
+    }
+    if (anyLow) {
+      const prev = done[done.length - 2];
+      const prevLow = prev && (prev.weight || null) === w && (() => { const p = parseReps(prev.reps, prev.sets || sets); return p.length < sets || p.slice(0, sets).some(x => x < T.lo); })();
+      if (prevLow && w && w - STEP >= MIN) return { kind: 'down', w: w - STEP, aim: Array(sets).fill(T.lo), text: `Short of ${T.lo}${unit} two sessions in a row at ${w} lb. Drop to ${w - STEP} lb and build back up.` };
+      return { kind: 'same', w, aim: Array(sets).fill(T.lo), text: `${w ? `Same ${w} lb. ` : ''}Aim for at least ${T.lo}${unit} on every set.` };
+    }
+    // in the range: same weight, one more rep (or 5 more seconds) on each set that isn't at the top yet
+    const aim = r.slice(0, sets).map(x => Math.min(T.hi, x + (hold ? 5 : 1)));
+    return { kind: 'same', w, aim, text: `${w ? `Same ${w} lb, ` : ''}beat last time: ${list(r.slice(0, sets))} → aim ${list(aim)}.` };
+  }
+
+  /** Past sessions of one exercise from the Workout Log rows the app receives: [date, session, exercise, sets, reps, weight]. */
+  function historyOf(ex, wlog) {
+    return (wlog || []).filter(r => r[2] === ex).map(r => ({ date: r[0], sets: r[3], reps: r[4], weight: r[5] })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }
+
+  const api = { coachNext, historyOf, parseTarget, parseReps };
+  Object.assign(root, api);
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>

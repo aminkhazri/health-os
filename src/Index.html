@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <?!= include('Parser'); ?>
 <?!= include('Energy'); ?>
+<?!= include('Coach'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -441,6 +442,9 @@
   nav { background: rgba(8,11,17,.72); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); border-top: 1px solid var(--border); }
   nav button.on { box-shadow: inset 0 3px 0 var(--lime); text-shadow: 0 0 12px rgba(184,242,62,.6); background: radial-gradient(60% 80% at 50% 0%, rgba(184,242,62,.12), transparent 70%); }
   .toast { border-radius: 14px; box-shadow: var(--lime-glow); }
+  .coach { display: flex; gap: 6px; align-items: baseline; margin-top: 6px; font-size: 14px; line-height: 1.35; color: var(--text-secondary); }
+  .coach i { font-style: normal; font-weight: 800; flex: 0 0 auto; }
+  .coach.k-up i, .coach.k-up b { color: var(--lime); } .coach.k-down i { color: #ffb36b; } .coach.k-harder i, .coach.k-maxed i { color: var(--teal); }
   .needs-big { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 2px; }
   .needs-big b { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 40px; line-height: 1; }
   .needs-big span { color: var(--text-secondary); font-size: 14px; }
@@ -823,6 +827,8 @@ function saveDay() {
 }
 
 // ---------- WORKOUT ----------
+// Next-session advice (Coach.html): the icon in front of the line on each exercise card and in the guided player.
+const COACH_ICON = { up: '↑', down: '↓', same: '→', harder: '★', maxed: '★', logw: '✎', first: '•', nodata: '✎' };
 function renderWorkout() {
   if (!$('wdate').value) { $('wdate').value = D.today; $('wdate').max = D.today; letter = D.next; }
   const WI = D.workoutInfo || { names: {}, targets: {} };
@@ -844,12 +850,14 @@ function renderWorkout() {
     const L = D.last[ex], tg = WI.targets[ex] || (P && P.targets[ex]);
     const goal = tg ? `<b>Goal ${tg}</b> · ` : '', tgSets = (String(tg || '').match(/^(\d+)\s*(?:×|rounds)/) || [])[1];
     const hint = goal + (L ? `Last: ${L.sets ?? '?'}×${L.reps || '?'}${L.weight ? ' @ ' + L.weight + ' lb' : ''} (${fmtDate(L.date)})` : P ? 'first time, start easy' : 'first time, pick a light weight');
+    const C = coachNext(ex, tg, historyOf(ex, D.wlog), isHold(ex)), wNext = C.w != null ? C.w : (L && L.weight != null ? L.weight : '');
     return `<div class="slot"><div class="ex card slide" data-ex="${ex.replace(/"/g,'&quot;')}">
       <div class="slide-n">${i + 1} of ${list.length}</div>
       <div class="exhead"><div class="name">${ex}${isHold(ex) ? ' <span class="hold-tag">HOLD</span>' : ''}</div><button class="demo" data-v="${esc(ex)}" onclick="demo(this.dataset.v)">▶ Demo</button><button class="check" onclick="exDone(this)" aria-label="Done"></button></div>
       <div class="muted">${hint}</div>
+      <div class="coach k-${C.kind}"><i>${COACH_ICON[C.kind] || '•'}</i><span>${esc(C.text)}</span></div>
       <div class="row">
-        <div><label class="f">Weight</label><input inputmode="decimal" type="number" value="${L && L.weight != null ? L.weight : ''}" placeholder="lb"></div>
+        <div><label class="f">Weight</label><input inputmode="decimal" type="number" value="${wNext}" placeholder="lb"></div>
         <div><label class="f">Sets</label><input inputmode="numeric" type="number" value="${L && L.sets != null ? L.sets : (tgSets || 3)}"></div>
         <div><label class="f">Reps</label><input inputmode="text" value="${L && L.reps ? L.reps : ''}" placeholder="${isHold(ex) ? 'seconds, e.g. 30,30' : 'e.g. 10,10,9'}"></div>
       </div>
