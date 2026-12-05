@@ -14,6 +14,7 @@
 <?!= include('Lasting'); ?>
 <?!= include('Load'); ?>
 <?!= include('Weekly'); ?>
+<?!= include('Career'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -497,12 +498,70 @@
   .needs-row b { display: block; font-size: 20px; } .needs-row span { font-size: 12px; color: var(--text-muted); }
   .needs-cov { height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; margin: 6px 0 4px; }
   .needs-cov i { display: block; height: 100%; background: var(--lime); border-radius: 4px; }
+
+  /* ---------- Shell: floating dock, quick log, tab transitions, home hub, player card ---------- */
+  nav.dock { left: 50%; right: auto; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(calc(100% - 24px), 536px);
+    height: 66px; padding: 0 6px; border: 1px solid var(--border); border-radius: 24px; background: rgba(22,27,35,.9);
+    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  nav.dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; padding: 0;
+    font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: none; color: var(--text-muted); box-shadow: none; background: none; text-shadow: none; }
+  nav.dock button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  nav.dock button.on { color: var(--lime); box-shadow: none; background: none; text-shadow: none; }
+  nav.dock .dock-plus { flex: 0 0 60px; height: 60px; min-height: 60px; margin-top: -30px; border-radius: 20px; border: 4px solid var(--bg); background: var(--lime); color: var(--lime-ink);
+    box-shadow: 0 6px 20px rgba(184,242,62,.35); transition: transform .2s; }
+  nav.dock .dock-plus svg { width: 26px; height: 26px; stroke-width: 3; }
+  nav.dock .dock-plus.open { transform: rotate(45deg); }
+  main { padding-bottom: 130px; }
+  .qsheet { position: fixed; inset: 0; z-index: 9; background: rgba(5,8,12,.6); display: flex; align-items: flex-end; justify-content: center; animation: qsFade .18s ease-out; }
+  .qsheet[hidden] { display: none; }
+  .qs-panel { width: min(100%, 560px); background: #161b23; border: 1px solid var(--border); border-bottom: 0; border-radius: 26px 26px 0 0; padding: 12px 18px calc(110px + env(safe-area-inset-bottom)); animation: qsUp .24s cubic-bezier(.2,.9,.3,1.1); }
+  .qs-grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--border); margin: 0 auto 12px; }
+  .qs-panel h2 { margin: 0 0 12px; }
+  .qs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .qs-grid button { min-height: 84px; border-radius: 16px; border: 1px solid var(--border); background: #1f2630; color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .qs-grid b { font-family: var(--display); font-size: 22px; font-weight: 800; color: var(--lime); letter-spacing: .02em; }
+  @keyframes qsFade { from { opacity: 0; } } @keyframes qsUp { from { transform: translateY(40px); opacity: .4; } }
+  .tab.on.in-r { animation: tabR .26s cubic-bezier(.2,.8,.3,1); } .tab.on.in-l { animation: tabL .26s cubic-bezier(.2,.8,.3,1); }
+  @keyframes tabR { from { opacity: 0; transform: translateX(28px); } } @keyframes tabL { from { opacity: 0; transform: translateX(-28px); } }
+  .train-seg { margin-bottom: 12px; }
+  .rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .ring { background: var(--surface-1); border: 1px solid var(--border); border-radius: 18px; padding: 12px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; color: inherit; }
+  .ring .rv { position: relative; width: 80px; height: 80px; } .ring svg { width: 80px; height: 80px; transform: rotate(-90deg); }
+  .ring svg circle { fill: none; stroke-width: 9; } .ring .bg { stroke: var(--border); } .ring .fg { stroke-linecap: round; transition: stroke-dasharray .8s cubic-bezier(.2,.8,.3,1); }
+  .ring .num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 800; font-size: 25px; }
+  .ring .rl { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; } .ring .rs { font-size: 11px; color: var(--text-secondary); }
+  .upnext { border-radius: 20px; padding: 18px; background: var(--lime); color: var(--lime-ink); margin-bottom: 12px; }
+  .upnext.rest { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); }
+  .upnext .k { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+  .upnext .t { font-family: var(--display); font-weight: 800; font-style: italic; font-size: 34px; line-height: 1; text-transform: uppercase; margin-top: 4px; }
+  .upnext .s { font-size: 14px; margin-top: 6px; }
+  .upnext .row2 { display: flex; gap: 8px; margin-top: 14px; }
+  .upnext .go { flex: 1; min-height: 48px; border: 0; border-radius: 14px; background: var(--lime-ink); color: var(--lime); font: inherit; font-weight: 800; font-size: 16px; }
+  .upnext .alt { min-height: 48px; padding: 0 16px; border: 2px solid currentColor; border-radius: 14px; background: transparent; color: inherit; font: inherit; font-weight: 700; font-size: 14px; }
+  .upnext.rest .go { background: var(--lime); color: var(--lime-ink); }
+  .pcard { border: 2px solid #f2c14e; border-radius: 22px; background: #13201a; padding: 14px; margin-bottom: 12px; }
+  .pc-top { display: flex; gap: 14px; }
+  .pc-ovr { width: 82px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #2c4a3d; padding-right: 12px; color: #f2c14e; }
+  .pc-ovr b { font-family: var(--display); font-weight: 800; font-size: 52px; line-height: .9; } .pc-ovr span { font-family: var(--display); font-weight: 700; letter-spacing: .14em; font-size: 13px; }
+  .pc-ovr em { margin-top: 6px; font-style: normal; font-size: 12px; font-weight: 800; background: #f2c14e; color: #13201a; border-radius: 6px; padding: 1px 8px; }
+  .pc-main { flex: 1; min-width: 0; } .pc-name { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1; text-transform: uppercase; letter-spacing: .03em; }
+  .pc-sub { font-size: 12px; color: #a8c3b7; margin: 3px 0 8px; }
+  .pc-attrs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pc-attrs button { min-height: 46px; border: 0; border-radius: 10px; background: #1d3a2e; color: #eef5f1; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; position: relative; }
+  .pc-attrs button b { font-family: var(--display); font-size: 21px; font-weight: 800; line-height: 1; } .pc-attrs button span { font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+  .pc-attrs button.on { background: #f2c14e; color: #13201a; } .pc-attrs button.lock::after { content: ''; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: #8aa79a; }
+  .pc-tip { font-size: 13px; color: #cfe0d8; margin: 10px 2px 0; line-height: 1.4; min-height: 36px; }
+  .pc-xp { margin-top: 10px; } .pc-xp .l { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: #eef5f1; } .pc-xp .l span { color: #a8c3b7; font-weight: 600; }
+  .pc-bar { height: 10px; border-radius: 6px; background: #22402f; margin-top: 6px; overflow: hidden; } .pc-bar i { display: block; height: 100%; background: #f2c14e; border-radius: 6px; transition: width .8s cubic-bezier(.2,.8,.3,1); }
+  .pc-today { font-size: 12px; color: #a8c3b7; margin-top: 6px; } .pc-today b { color: #f2c14e; }
+  @media (prefers-reduced-motion: reduce) { .tab.on.in-r, .tab.on.in-l, .qsheet, .qs-panel { animation: none; } .ring .fg, .pc-bar i, nav.dock .dock-plus { transition: none; } }
 </style>
 </head>
 <body>
 <header>
   <div class="greet" id="greet">&nbsp;</div>
-  <button class="ovr" id="ovr" onclick="show('prog')" aria-label="Overall score, open progress" hidden><b id="ovrN">–</b><i>OVR</i></button>
+  <button class="ovr" id="ovr" onclick="show('today');setTimeout(()=>{const c=$('pcard');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})},50)" aria-label="Overall rating, open your player card" hidden><b id="ovrN">–</b><i>OVR</i></button>
   <h1 class="bigdate" id="bigdate">&nbsp;</h1>
   <p class="quote" id="quote"></p>
   <div class="sub" id="hdr">Loading…</div>
@@ -517,6 +576,7 @@
       <div class="d" id="dlabel"></div>
       <button onclick="shiftDay(1)" aria-label="Next day">›</button>
     </div>
+    <div id="homeTop"></div>
     <div class="card" id="weekCard" hidden></div>
     <div class="fold-all"><button type="button" id="foldAll" onclick="foldAll()">Expand all</button></div>
     <div class="card fold" data-fold="morning">
@@ -605,6 +665,7 @@
 
   <!-- WORKOUT -->
   <section class="tab" id="t-work">
+    <div class="seg train-seg"><button class="on" onclick="show('work')">🏋️ Gym</button><button onclick="show('str')">🤸 Stretch</button></div>
     <div class="card" id="readyCard" hidden></div>
     <div class="card" id="sportCard"></div>
     <div class="card">
@@ -627,6 +688,7 @@
 
   <!-- PROGRESS -->
   <section class="tab" id="t-str">
+    <div class="seg train-seg"><button onclick="show('work')">🏋️ Gym</button><button class="on" onclick="show('str')">🤸 Stretch</button></div>
     <div class="card">
       <h2>Flexibility</h2>
       <div id="strSum"></div>
@@ -683,13 +745,27 @@
   </section>
 </main>
 
-<nav>
-  <button id="n-today" class="on" onclick="show('today')"><span>✓</span>Today</button>
-  <button id="n-work" onclick="show('work')"><span>🏋️</span>Workout</button>
-  <button id="n-str" onclick="show('str')"><span>🤸</span>Stretch</button>
-  <button id="n-body" onclick="show('body')"><span>💪</span>Body</button>
-  <button id="n-prog" onclick="show('prog')"><span>📈</span>Progress</button>
+<nav class="dock">
+  <button id="n-today" class="on" onclick="show('today')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Home</button>
+  <button id="n-work" onclick="show('work')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Train</button>
+  <button id="n-plus" class="dock-plus" onclick="quickLog()" aria-label="Quick log" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="n-body" onclick="show('body')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M6 9h12M12 9v6M9 21l3-6 3 6"/></svg>Body</button>
+  <button id="n-prog" onclick="show('prog')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Stats</button>
 </nav>
+<div class="qsheet" id="qsheet" hidden onclick="if (event.target === this) quickLog(false)">
+  <div class="qs-panel" role="dialog" aria-label="Quick log">
+    <i class="qs-grab"></i>
+    <h2>Quick log</h2>
+    <div class="qs-grid">
+      <button onclick="qlGo('weight')"><b>LB</b>Weight</button>
+      <button onclick="qlGo('meal')"><b>EAT</b>Meal</button>
+      <button onclick="qlGo('water')"><b>H2O</b>+8 oz water</button>
+      <button onclick="qlGo('sport')"><b>GAME</b>Game or run</button>
+      <button onclick="qlGo('stretch')"><b>FLEX</b>Stretch</button>
+      <button onclick="qlGo('calm')"><b>CALM</b>Breathe 1 min</button>
+    </div>
+  </div>
+</div>
 <div class="breath" id="breath" hidden>
   <div class="b-stage"><i class="b-ring"></i><i class="b-ring"></i><i class="b-ring"></i><div class="b-orb" id="bOrb"></div></div>
   <div class="b-word" id="bWord">Breathe in</div>
@@ -733,8 +809,12 @@ function addDays(k, n) { const [y,m,d] = k.split('-').map(Number); const t = new
   return t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0'); }
 function n1(v) { return v === null || v === undefined ? '—' : Number(v).toFixed(1); }
 
+const TAB_ORDER = ['today', 'work', 'str', 'body', 'prog'];
 function show(t) {
-  ['today','work','str','body','prog'].forEach(x => { $('t-' + x).classList.toggle('on', x === t); $('n-' + x).classList.toggle('on', x === t); });
+  const prev = TAB_ORDER.find(x => $('t-' + x).classList.contains('on')), dir = TAB_ORDER.indexOf(t) >= TAB_ORDER.indexOf(prev) ? 'in-r' : 'in-l';
+  quickLog(false);
+  TAB_ORDER.forEach(x => { const el = $('t-' + x); el.classList.toggle('on', x === t); el.classList.remove('in-r', 'in-l'); if (x === t && prev && prev !== t) { void el.offsetWidth; el.classList.add(dir); } });
+  ['today', 'work', 'body', 'prog'].forEach(x => $('n-' + x).classList.toggle('on', x === t || (x === 'work' && t === 'str')));
   if (t === 'prog') renderProgress();
   if (t === 'body') { renderBody(); renderLasting(); }
   window.scrollTo(0, 0);
@@ -754,7 +834,7 @@ function render() {
   if (!document.querySelector('.tab.on')) $('t-today').classList.add('on');
   $('hdr').innerHTML = (D.targets.phase ? `<span>${D.targets.phase}</span>` : '') + streakBadge();
   renderHeader();
-  renderToday(); renderWorkout(); renderStretch(); renderOvr(); renderChores();
+  renderToday(); renderWorkout(); renderStretch(); renderOvr(); renderChores(); renderHome();
   if ($('t-prog').classList.contains('on')) renderProgress();
   if ($('t-body').classList.contains('on')) renderBody();
 }
@@ -818,8 +898,8 @@ function dailyProgress() {
   }
 }
 function renderOvr() {
-  const P = profile(), ovr = Math.round(P.reduce((a, x) => a + x.v, 0) / P.length);
-  $('ovrN').textContent = ovr; $('ovr').hidden = false;
+  const P = profile();
+  $('ovrN').textContent = careerNow().card.ovr; $('ovr').hidden = false;   // the player card's overall rating (Career.html)
   return P;
 }
 function renderProfile() {
@@ -1293,7 +1373,7 @@ function renderFolds() {
   $('sum-goals').textContent = `${done.length} of ${chips.length} done` + (left.length ? ' · left: ' + left.join(', ') : ' ✓');
   const nt = $('notes').value.trim();
   $('sum-notes').textContent = nt ? (nt.length > 60 ? nt.slice(0, 60) + '…' : nt) : 'No notes';
-  renderReady();
+  renderReady(); renderHome();
 }
 
 // ---------- Body that lasts: seven tests every 3 months (see Lasting.html). Results go to the "Body Tests" tab. ----------
@@ -1416,6 +1496,83 @@ function renderWeek(id) {
       ${tile(N.steps == null ? '—' : N.steps.toLocaleString(), 'avg steps')}
     </div>
     <div class="muted" style="font-size:12px;margin-top:8px">${N.logged} of 7 days logged. A new review appears every Sunday.</div>`;
+}
+// ---------- Home hub: rings, up next, player card (Career.html) and quick log ----------
+let PC_SEL = null;
+function careerNow() {
+  const tests = testSummary(D.tests || [], D.today), A = D.activity || {};
+  const I = { series: D.series, wlog: D.wlog, projects: D.projects, sport: D.sport || [], tests, testRows: D.tests || [], steps: A.series || [], stepGoal: A.stepGoal || 8000,
+    proteinGoal: ((D.food && D.food.targets) || {}).protein || 150 };
+  return { card: playerCard(I, D.today), xp: seasonXP(I, D.today), tests };
+}
+function renderHome() {
+  const el = $('homeTop'); if (!el || !D) return;
+  if (curDate !== D.today) { el.innerHTML = ''; return; }
+  const C = careerNow(), card = C.card, X = C.xp, t = D.targets, A = D.activity || {}, T = (D.food && D.food.totals) || {};
+  const R = 2 * Math.PI * 34, ring = (label, num, pct, color, sub, go) => `<button class="ring" onclick="${go}" aria-label="${label} ${num}, ${sub}">
+    <div class="rv"><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="34"/><circle class="fg" cx="40" cy="40" r="34" stroke="${color}" style="stroke-dasharray:${(R * Math.max(0, Math.min(1, pct))).toFixed(1)} ${R.toFixed(1)}"/></svg><div class="num">${num}</div></div>
+    <div class="rl" style="color:${color}">${label}</div><div class="rs">${sub}</div></button>`;
+  const rd = RD || readyNow(), kcal = T.kcal || 0, st = (A.day || {}).st || 0, sg = A.stepGoal || 8000;
+  const rings = ring('Ready', rd ? rd.score : '—', rd ? rd.score / 100 : 0, 'var(--lime)', rd ? rd.headline.toLowerCase() : 'log morning', "show('work')")
+    + ring('Fuel', Math.round(kcal / (t.calories || 1) * 100) + '%', kcal / (t.calories || 1), '#ff9a4a', `${Math.round(kcal).toLocaleString()} kcal`, "openFold('food')")
+    + ring('Move', st >= 1000 ? (st / 1000).toFixed(1) + 'k' : st, st / sg, 'var(--teal)', `of ${sg.toLocaleString()} steps`, "show('prog')");
+  // Up next: today's planned workout, else the next useful thing
+  const [y, m, d] = D.today.split('-').map(Number), dow = new Date(y, m - 1, d).getDay() || 7;
+  const WI = D.workoutInfo || { names: {}, day: {} }, planned = (WI.day || {})[dow], trained = D.lastWorkoutDate === D.today, names = WI.names || {};
+  let up;
+  if (planned && !trained) {
+    const ex = (D.workouts || {})[planned] || [];
+    up = `<div class="upnext"><div class="k">Up next · today</div><div class="t">${esc(planned)} · ${esc(names[planned] || 'Workout')}</div>
+      <div class="s">${ex.length ? ex.length + ' moves · about 45 min' : 'About 45 min'}${rd && rd.level === 'easy' ? ' · easy day: hold the weights' : ''}</div>
+      <div class="row2"><button class="go" onclick="startPlanned('${planned}')">▶ Start session</button><button class="alt" onclick="show('work')">See moves</button></div></div>`;
+  } else {
+    const done = trained ? 'Workout done ✓' : 'Rest day';
+    const flex = (D.entry || {}).stretch || 0, fg = t.stretch || 5;
+    up = `<div class="upnext rest"><div class="k">${done}</div><div class="t">${flex < fg ? 'Recover & stretch' : 'Game ready'}</div>
+      <div class="s">${flex < fg ? 'A 5-minute stretch fills your Flex bar and earns XP.' : 'Played or ran today? Log it for Engine XP.'}</div>
+      <div class="row2"><button class="go" onclick="${flex < fg ? "show('str')" : "qlGo('sport')"}">${flex < fg ? '🤸 Stretch now' : '⚽ Log a game or run'}</button></div></div>`;
+  }
+  const sel = card.attrs.find(a => a.k === PC_SEL) || card.weakest;
+  const tip = sel.k === card.weakest.k && !PC_SEL ? `Weakest stat: <b>${sel.name}</b>. ${esc(sel.how)}` : `<b>${sel.name} ${sel.v}</b>. ${esc(sel.how)}${sel.tested ? '' : ' Do test day to unlock your real rating.'}`;
+  const pct = Math.round(X.into / X.span * 100);
+  const today = X.todayItems.length ? X.todayItems.map(([w, p]) => `${esc(w)} +${p}`).join(' · ') : 'Log anything today to earn XP';
+  el.innerHTML = `<div class="rings">${rings}</div>${up}
+    <div class="pcard" id="pcard"><div class="pc-top">
+      <div class="pc-ovr"><b>${card.ovr}</b><span>OVR</span><em>CM</em></div>
+      <div class="pc-main"><div class="pc-name">${esc(D.name || 'Player')}</div><div class="pc-sub">Season ${X.season.n} · week ${X.season.week} of 12${card.untested ? ` · ${card.untested} stats need a test` : ''}</div>
+        <div class="pc-attrs">${card.attrs.map(a => `<button class="${a.k === sel.k ? 'on' : ''}${a.tested ? '' : ' lock'}" onclick="PC_SEL='${a.k}';renderHome()" aria-label="${a.name} ${a.v}"><b>${a.v}</b><span>${a.k}</span></button>`).join('')}</div></div></div>
+      <div class="pc-tip">${tip}</div>
+      <div class="pc-xp"><div class="l">LEVEL ${X.level}<span>${X.into.toLocaleString()} / ${X.span.toLocaleString()} XP</span></div><div class="pc-bar"><i style="width:${pct}%"></i></div>
+        <div class="pc-today"><b>+${X.today} XP today</b> · ${today}</div></div></div>`;
+  levelCheck(X);
+}
+function levelCheck(X) {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('healthos-level')); } catch (e) {}
+  const key = { s: X.season.n, l: X.level };
+  if (saved && saved.s === key.s && X.level > saved.l) setTimeout(() => { lastTap = { x: innerWidth / 2, y: innerHeight / 3, el: $('pcard') }; reward('LEVEL ' + X.level); toast('⬆️ Level up! You\'re level ' + X.level); }, 400);
+  try { localStorage.setItem('healthos-level', JSON.stringify(key)); } catch (e) {}
+}
+function startPlanned(l) { letter = l; show('work'); renderWorkout(); setTimeout(gwStart, 60); }
+function openFold(key) {
+  const c = document.querySelector(`.fold[data-fold="${key}"]`); if (!c) return;
+  if (!c.classList.contains('open')) toggleFold(key);
+  setTimeout(() => c.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+function quickLog(open) {
+  const sh = $('qsheet'), b = $('n-plus'); if (!sh) return;
+  const on = open === undefined ? sh.hidden : open;
+  sh.hidden = !on; b.classList.toggle('open', on); b.setAttribute('aria-expanded', on);
+}
+function qlGo(what) {
+  quickLog(false);
+  if (what === 'weight' || what === 'meal') {
+    if (curDate !== D.today) load(D.today);
+    show('today'); openFold(what === 'weight' ? 'morning' : 'food');
+    setTimeout(() => { const i = $(what === 'weight' ? 'w' : 'qa'); if (i) i.focus(); }, 380);
+  } else if (what === 'water') { lastTap = { x: innerWidth / 2, y: innerHeight - 140, el: null }; quickItem('Water'); }
+  else if (what === 'sport') { show('work'); SP.open = true; SP.eff = null; renderSport(); setTimeout(() => $('sportCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+  else if (what === 'stretch') show('str');
+  else if (what === 'calm') { ensureAudio(); breathe(1); }
 }
 // ---------- Readiness: how hard to train today, from this morning's sleep, energy and resting heart rate (see Ready.html) ----------
 let RD = null;   // today's reading, used by the Workout tab and the guided player
@@ -1659,7 +1816,7 @@ function recalcTotals() {
   const E = D.food.entries, sum = k => Math.round(E.reduce((a, e) => a + (e[k] || 0), 0));
   D.food.totals = { kcal: sum('kcal'), p: sum('p'), c: sum('c'), f: sum('f'), w: sum('w'), caf: sum('caf') };
 }
-function liveRender() { live = true; try { renderFood(); renderStretch(); renderOvr(); renderProgressIfOpen(); } finally { live = false; } }
+function liveRender() { live = true; try { renderFood(); renderStretch(); renderOvr(); renderHome(); renderProgressIfOpen(); } finally { live = false; } }
 function saveCache() { try { if (D && D.dateKey === D.today) localStorage.setItem('healthos', JSON.stringify(D)); } catch (e) {} }
 function reward(text) {
   const t = lastTap; if (!t) return;

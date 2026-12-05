@@ -1,0 +1,114 @@
+<script>
+/**
+ * Career mode: your player card (six attributes and an overall rating) and season XP / levels.
+ * Pure functions (no DOM, no Google services), unit-tested in Node (tests/career.test.js).
+ *
+ * Attributes (40–99). Each blends what you can do (your latest "Body that lasts" test levels) with what
+ * you've been doing (the last 28 days). Without a test the rating can reach about 75; a test day unlocks the rest.
+ *   ENG Engine    1.5-mile run · soccer/cardio minutes and steps
+ *   STR Strength  push-ups, dead hang · main workouts
+ *   PWR Power     broad jump, sit-to-stand · workouts and armor sessions
+ *   BAL Balance   eyes-closed balance · armor sessions and stretching
+ *   MOB Mobility  sit-to-rise · stretch days
+ *   REC Recovery  no test · sleep and calm minutes over 14 days
+ * OVR is the average of the six.
+ *
+ * Seasons are 12 weeks from Monday Nov 16, 2026. XP resets each season, like a real one, so a level is
+ * always about the current block of training. Points (per day unless noted):
+ *   check-in logged 20 · 7 h+ sleep 20 · protein goal 40 · calm or stretch 10 + 2/min (max 30 each)
+ *   steps goal 20 · main workout 100 · project session 50 · game or cardio 30 + min/2 (max 120) · test day 250
+ * Level L is reached at 25 × L × (L − 1) XP: level 2 at 50, 5 at 500, 10 at 2,250, 20 at 9,500.
+ */
+(function (root) {
+  const SEASON_START = '2026-11-16', SEASON_DAYS = 84;
+  const toUTC = k => Date.UTC(+k.slice(0, 4), k.slice(5, 7) - 1, +k.slice(8, 10));
+  const daysBetween = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 86400000);
+  const addDays = (k, n) => new Date(toUTC(k) + n * 86400000).toISOString().slice(0, 10);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const ATTRS = [
+    ['ENG', 'Engine', ['run'], 'Log your games and runs; a 1.5-mile run on test day sets the real number.'],
+    ['STR', 'Strength', ['pushups', 'hang'], 'Get all your main workouts in and follow the coach\'s weights.'],
+    ['PWR', 'Power', ['jump', 'chair'], 'Workouts plus Soccer armor (skater hops) build it.'],
+    ['BAL', 'Balance', ['balance'], 'Two Soccer armor sessions a week and daily stretching.'],
+    ['MOB', 'Mobility', ['sitrise'], 'Stretch on most days: 5 minutes counts.'],
+    ['REC', 'Recovery', [], '7+ hours of sleep and a few calm minutes a day.']
+  ];
+
+  /** Season number, week and day range for a date. */
+  function season(todayKey) {
+    const d = Math.max(0, daysBetween(SEASON_START, todayKey)), n = Math.floor(d / SEASON_DAYS);
+    const start = addDays(SEASON_START, n * SEASON_DAYS);
+    return { n: n + 1, week: Math.floor((d % SEASON_DAYS) / 7) + 1, weeks: 12, start, end: addDays(start, SEASON_DAYS - 1) };
+  }
+
+  function sessionsOf(wlog, projects) {
+    const seen = {};
+    (wlog || []).forEach(r => { const k = r[0] + '|' + r[1]; if (!seen[k]) seen[k] = { d: r[0], project: !!(projects && projects[r[1]]), armor: /armor/i.test(r[1]) }; });
+    return Object.values(seen);
+  }
+
+  /**
+   * I: { series, wlog, projects, sport, tests: summary from testSummary(), steps, stepGoal, proteinGoal }
+   * Returns { attrs: [{ k, name, v, tested, how }], ovr, weakest, untested }
+   */
+  function playerCard(I, todayKey) {
+    const from28 = addDays(todayKey, -28), from14 = addDays(todayKey, -14);
+    const S28 = (I.series || []).filter(x => x.d > from28 && x.d <= todayKey), S14 = S28.filter(x => x.d > from14);
+    const ses = sessionsOf(I.wlog, I.projects).filter(s => s.d > from28 && s.d <= todayKey);
+    const main = ses.filter(s => !s.project).length, armor = ses.filter(s => s.armor).length;
+    const cardio = (I.sport || []).filter(r => r[0] > from28 && r[0] <= todayKey).reduce((a, r) => a + (Number(r[2]) || 0), 0);
+    const st = (I.steps || []).filter(x => x.d > from28 && x.d <= todayKey && x.st > 0).map(x => x.st);
+    const stepsAvg = st.length ? st.reduce((a, b) => a + b, 0) / st.length : 0;
+    const stretchDays = S28.filter(x => x.f > 0).length;
+    const sl = S14.map(x => x.s).filter(x => x > 0), sleepAvg = sl.length ? sl.reduce((a, b) => a + b, 0) / sl.length : null;
+    const calmDays = S14.filter(x => x.m > 0).length;
+    const beh = {
+      ENG: Math.min(1, cardio / 360) * 0.6 + Math.min(1, stepsAvg / (I.stepGoal || 8000)) * 0.4,
+      STR: Math.min(1, main / 12),
+      PWR: Math.min(1, (main + armor) / 14),
+      BAL: Math.min(1, armor / 8) * 0.6 + Math.min(1, stretchDays / 20) * 0.4,
+      MOB: Math.min(1, stretchDays / 20),
+      REC: sleepAvg == null ? 0.3 : clamp((sleepAvg - 5) / 2.5, 0, 1) * 0.75 + (calmDays / 14) * 0.25
+    };
+    const T = (I.tests && I.tests.tests) || {};
+    const attrs = ATTRS.map(([k, name, ids, how]) => {
+      const lv = ids.map(id => T[id] && T[id].level ? T[id].level.i : null).filter(x => x != null);
+      const b = beh[k];
+      let v;
+      if (lv.length) v = 50 + 10 * (lv.reduce((a, x) => a + x, 0) / lv.length) + Math.round(8 * b) - 4;
+      else v = k === 'REC' ? 45 + 50 * b : 45 + 30 * b;
+      return { k, name, v: Math.round(clamp(v, 40, 99)), tested: lv.length > 0 || k === 'REC', how };
+    });
+    const ovr = Math.round(attrs.reduce((a, x) => a + x.v, 0) / attrs.length);
+    const weakest = attrs.reduce((w, x) => x.v < w.v ? x : w, attrs[0]);
+    return { attrs, ovr, weakest, untested: attrs.filter(a => !a.tested).length };
+  }
+
+  /** Season XP with a per-day breakdown. Returns { season, xp, level, into, span, next, today, todayItems, week } */
+  function seasonXP(I, todayKey) {
+    const S = season(todayKey), inS = d => d >= S.start && d <= todayKey, byDay = {};
+    const add = (d, pts, what) => { if (!inS(d) || !(pts > 0)) return; (byDay[d] = byDay[d] || []).push([what, Math.round(pts)]); };
+    const goalP = (I.proteinGoal || 150) * 0.9, goalSt = I.stepGoal || 8000;
+    (I.series || []).forEach(x => {
+      add(x.d, 20, 'Check-in');
+      if (x.s >= 7) add(x.d, 20, '7 h sleep');
+      if (x.p >= goalP) add(x.d, 40, 'Protein goal');
+      if (x.m > 0) add(x.d, Math.min(30, 10 + 2 * x.m), 'Calm');
+      if (x.f > 0) add(x.d, Math.min(30, 10 + 2 * x.f), 'Stretch');
+    });
+    (I.steps || []).forEach(x => { if (x.st >= goalSt) add(x.d, 20, 'Steps goal'); });
+    sessionsOf(I.wlog, I.projects).forEach(s => add(s.d, s.project ? 50 : 100, s.project ? 'Project session' : 'Workout'));
+    (I.sport || []).forEach(r => add(r[0], Math.min(120, 30 + (Number(r[2]) || 0) / 2), r[1] || 'Cardio'));
+    [...new Set((I.testRows || []).map(r => String(r[0]).slice(0, 10)))].forEach(d => add(d, 250, 'Test day'));
+    const sum = d => (byDay[d] || []).reduce((a, x) => a + x[1], 0);
+    const xp = Object.keys(byDay).reduce((a, d) => a + sum(d), 0);
+    let level = 1; while (25 * (level + 1) * level <= xp) level++;
+    const base = 25 * level * (level - 1), next = 25 * (level + 1) * level;
+    const weekFrom = addDays(todayKey, -((new Date(toUTC(todayKey)).getUTCDay() + 6) % 7));
+    const week = Object.keys(byDay).filter(d => d >= weekFrom).reduce((a, d) => a + sum(d), 0);
+    return { season: S, xp, level, into: xp - base, span: next - base, next, today: sum(todayKey), todayItems: byDay[todayKey] || [], week };
+  }
+
+  root.CAREER_ATTRS = ATTRS; root.careerSeason = season; root.playerCard = playerCard; root.seasonXP = seasonXP;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
