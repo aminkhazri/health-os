@@ -23,8 +23,8 @@ test('session load is minutes × effort; future days ignored', () => {
   assert.equal(r.acute, 420);
 });
 
-test('under 3 weeks of history is still building', () => {
-  assert.equal(trainingLoad(steady(14, 60, 6), T).zone, 'building');
+test('under 4 weeks of history is still building', () => {
+  assert.equal(trainingLoad(steady(24, 60, 6), T).zone, 'building');
 });
 
 test('steady training is in the sweet spot', () => {
@@ -37,6 +37,17 @@ test('doubling this week is a spike with a cap for next week', () => {
   const s = steady(42, 60, 6).concat([{ d: day(1), min: 90, rpe: 8 }, { d: day(3), min: 90, rpe: 8 }, { d: day(5), min: 60, rpe: 7 }]);
   const r = trainingLoad(s, T);
   assert.equal(r.zone, 'spike'); assert.ok(r.cap > 0); assert.match(r.advice, /under about/);
+});
+
+test('a normal week right after you start logging is not a spike', () => {
+  const s = [{ d: day(27), min: 30, rpe: 5 }, { d: day(10), min: 60, rpe: 6 }, { d: day(8), min: 60, rpe: 6 }, { d: day(3), min: 60, rpe: 6 }, { d: day(1), min: 60, rpe: 7 }];
+  assert.equal(trainingLoad(s, T).zone, 'building');
+});
+
+test('a small week is never flagged as a spike', () => {
+  const s = steady(42, 20, 3).concat([{ d: day(1), min: 45, rpe: 6 }]);
+  const r = trainingLoad(s, T);
+  assert.ok(r.acute <= 600); assert.equal(r.zone, 'sweet');
 });
 
 test('a quiet week after steady training is low', () => {
