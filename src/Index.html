@@ -850,7 +850,7 @@ function renderWorkout() {
     const L = D.last[ex], tg = WI.targets[ex] || (P && P.targets[ex]);
     const goal = tg ? `<b>Goal ${tg}</b> · ` : '', tgSets = (String(tg || '').match(/^(\d+)\s*(?:×|rounds)/) || [])[1];
     const hint = goal + (L ? `Last: ${L.sets ?? '?'}×${L.reps || '?'}${L.weight ? ' @ ' + L.weight + ' lb' : ''} (${fmtDate(L.date)})` : P ? 'first time, start easy' : 'first time, pick a light weight');
-    const C = coachNext(ex, tg, historyOf(ex, D.wlog), isHold(ex)), wNext = C.w != null ? C.w : (L && L.weight != null ? L.weight : '');
+    const C = coachNext(ex, tg, historyOf(ex, D.wlog), isHold(ex) || /\d\s*s\b/.test(tg || '')), wNext = C.w != null ? C.w : (L && L.weight != null ? L.weight : '');
     return `<div class="slot"><div class="ex card slide" data-ex="${ex.replace(/"/g,'&quot;')}">
       <div class="slide-n">${i + 1} of ${list.length}</div>
       <div class="exhead"><div class="name">${ex}${isHold(ex) ? ' <span class="hold-tag">HOLD</span>' : ''}</div><button class="demo" data-v="${esc(ex)}" onclick="demo(this.dataset.v)">▶ Demo</button><button class="check" onclick="exDone(this)" aria-label="Done"></button></div>

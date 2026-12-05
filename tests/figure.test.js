@@ -14,9 +14,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= (tol || 0.01);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const eachTime = (name, step, fn) => { for (let t = 0; t <= figDuration(name); t += step) fn(t, figJoints(FIGS[name], figPoseAt(FIGS[name], t))); };
 
-test('every exercise and every stretch has an animated figure, and nothing extra', () => {
+// Since Nov 2026 demos are videos only; the figures are no longer drawn and only set the rep tempo where one exists,
+// so a new move doesn't need one. A figure must still belong to a real move.
+test('every animated figure belongs to a known exercise or stretch', () => {
   const names = [].concat(...Object.values(WORKOUTS), ...Object.values(PROJECTS).map(p => p.ex), Object.keys(STRETCHES));
-  names.forEach(n => assert.ok(FIGS[n], 'no figure for ' + n));
   Object.keys(FIGS).forEach(n => assert.ok(names.includes(n), 'figure for unknown move ' + n));
 });
 

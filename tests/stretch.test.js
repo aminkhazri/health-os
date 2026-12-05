@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { STRETCHES, STRETCH_ROUTINES, VIDEOS, routineSeconds_ } = require('../src/Stretch.js');
+const { STRETCHES, STRETCH_ROUTINES, VIDEOS, VIDEO_PENDING, routineSeconds_ } = require('../src/Stretch.js');
 const { WORKOUTS, PROJECTS } = require('../src/WebApp.js');
 
 test('routine length counts each-side steps twice', () => {
@@ -21,7 +21,8 @@ test('every routine step is a known stretch with a cue', () => {
 
 test('every exercise and every stretch has a well-formed video ID', () => {
   const names = [].concat(...Object.values(WORKOUTS), ...Object.values(PROJECTS).map(p => p.ex), Object.keys(STRETCHES));
-  names.forEach(n => assert.match(VIDEOS[n] || '', /^[A-Za-z0-9_-]{11}$/, n));
+  names.filter(n => !VIDEO_PENDING.includes(n)).forEach(n => assert.match(VIDEOS[n] || '', /^[A-Za-z0-9_-]{11}$/, n));
+  VIDEO_PENDING.forEach(n => { assert.ok(names.includes(n), 'pending video for unknown move ' + n); assert.ok(!VIDEOS[n], n + ' has a video now: remove it from VIDEO_PENDING'); });
 });
 
 test('every project exercise has a target, and projects never share a letter with a main workout', () => {

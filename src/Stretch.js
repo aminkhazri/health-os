@@ -24,6 +24,24 @@ const STRETCHES = {
   'Frog stretch': 'On hands and knees, slide your knees wide with feet out to the sides. Rock your hips slowly back toward your heels.',
   'Deep squat hold': 'Feet a bit wider than hips, sink as low as you can with heels down. Hold a door frame or a light dumbbell at your chest. Push knees out with your elbows.',
   'Cossack squat': 'Wide stance. Shift down into one leg, keeping the other straight with toes up, then switch sides slowly. Only go as deep as is comfortable.',
+  // Soccer armor project (strength moves: these cues show in their Demo panel)
+  'Nordic hamstring curl': 'Kneel on a cushion with your heels hooked under a heavy couch (or someone holding your ankles). Keep a straight line from knees to head and lower forward as slowly as you can, then catch yourself with your hands and push back up. Never bend at the hips.',
+  'Copenhagen plank': 'Side plank on your forearm with your top knee (easier) or ankle (harder) resting on a couch or chair. Lift your hips so your body is straight; the bottom leg can hang. The inside of the top thigh does the work.',
+  'Skater hop and stick': 'Hop sideways from one foot to the other like a speed skater. Land softly on the ball of the foot, knee over the toes and never caving inward, and hold the landing still for 2 seconds.',
+  'Single-leg squat to chair': 'Stand on one leg in front of a chair. Sit back slowly until you touch the seat, then stand up on the same leg. Keep the knee in line with your toes. Use a higher seat if it is too hard.',
+  'Single-leg balance reach': 'Stand on one leg with the knee slightly bent. Reach the other foot forward, out to the side and behind, touching the floor lightly, without losing balance. Barefoot is harder.',
+  // Soccer warm-up routine (a short version of FIFA's "11+" warm-up)
+  'Easy jog': 'Jog at an easy pace back and forth over about 15–20 steps. Loosen up the arms.',
+  'Jog with hip out': 'Jog, and every few steps lift one knee forward and open it out to the side, then put the foot down. Alternate legs.',
+  'Jog with hip in': 'Jog, and every few steps lift one knee out to the side and bring it round to the front, then put the foot down. Alternate legs.',
+  'Side shuffle': 'Low, quick side steps, feet never crossing, then back the other way. Stay on the balls of your feet.',
+  'Quick forward and back runs': 'Sprint 2–3 steps forward, then quickly backpedal 1–2 steps, and repeat. Short, quick steps.',
+  'Side plank': 'On one forearm, elbow under the shoulder, feet stacked. Lift your hips so your body is a straight line and hold. Don\'t let the hips drop.',
+  'Plank': 'Forearms and toes, body straight from head to heels. Squeeze glutes and stomach; don\'t let the hips sag or lift.',
+  'Squat to calf raise': 'Squat down to thighs about parallel, stand up, and rise onto your toes at the top. Knees over the toes, never caving in.',
+  'Vertical jumps': 'Squat a little and jump straight up. Land softly on the balls of your feet with knees bent and in line with the toes.',
+  'Bounding run': 'Run with long, springy strides: drive the knee of the front leg up high and swing the opposite arm. Land on the ball of the foot.',
+  'Plant and cut': 'Jog 4–5 steps, plant the outside foot and cut sharply to the other side, then accelerate away. Knee over the toes when you plant.',
 };
 
 // Each step: [stretch, seconds, eachSide]. eachSide = the timer runs once for the left and once for the right.
@@ -42,6 +60,13 @@ const STRETCH_ROUTINES = [
     why: 'Tight hips limit squat depth, stride length and kicking range, and pull on the lower back. Daily practice loosens them faster than occasional long sessions.',
     steps: [['90/90 hip switch', 60, false], ['Hip CARs', 30, true], ['Half-kneeling hip flexor stretch', 45, true],
       ['Pigeon pose', 45, true], ['Frog stretch', 60, false], ['Deep squat hold', 60, false], ['Cossack squat', 60, false]] },
+  // Soccer armor project: an 8-minute version of FIFA's "11+" warm-up (running, then strength and balance, then fast running).
+  // The full program takes about 20 minutes; this keeps one or two moves from each part.
+  { id: 'soccer', icon: '🥅', name: 'Soccer warm-up', project: true, when: 'Before every game, practice or run. Outside, or anywhere with 15–20 steps of space.',
+    why: "Based on FIFA's 11+ warm-up, which was built to prevent soccer injuries. It wakes up the muscles and joints you use to sprint, land, cut and change direction.",
+    steps: [['Easy jog', 60, false], ['Jog with hip out', 30, false], ['Jog with hip in', 30, false], ['Side shuffle', 30, false], ['Quick forward and back runs', 30, false],
+      ['Plank', 30, false], ['Side plank', 20, true], ['Nordic hamstring curl', 40, false], ['Single-leg balance reach', 30, true],
+      ['Squat to calf raise', 30, false], ['Vertical jumps', 30, false], ['Bounding run', 30, false], ['Plant and cut', 40, false]] },
 ];
 
 /** Pure: total seconds in a routine (a step done on each side counts twice). */
@@ -81,6 +106,13 @@ const VIDEOS = {
   'Copenhagen plank': 'IXjQrC45D7s', 'Side plank': 'BFOyHDlY2UE', 'Split squat bottom hold': '-RffMuhmYc4',
   'Single-leg glute bridge hold': 'n1IZ168x2Bw', 'Push-up bottom hold': 'QCEyV-spfn8', "Dumbbell farmer's hold": 'Ozp9nI_w4xo',
   'Single-leg calf raise hold': 'nkAh8pFrvEA',
+  // Soccer armor project and warm-up
+  'Nordic hamstring curl': 'glgjhCwJIIY',   // at-home setup with no partner
+  'Easy jog': 'OEvZHDRK9Xs',                // an overview of the whole FIFA 11+ warm-up, shown at the start of the routine
 };
 
-if (typeof module !== 'undefined') module.exports = { STRETCHES, STRETCH_ROUTINES, VIDEOS, routineSeconds_ }; // Node tests only
+// Moves with no demo clip yet: their cue text is shown instead. Add a clip to VIDEOS and remove the name here.
+const VIDEO_PENDING = ['Skater hop and stick', 'Single-leg squat to chair', 'Single-leg balance reach', 'Jog with hip out', 'Jog with hip in', 'Side shuffle',
+  'Quick forward and back runs', 'Plank', 'Squat to calf raise', 'Vertical jumps', 'Bounding run', 'Plant and cut'];
+
+if (typeof module !== 'undefined') module.exports = { STRETCHES, STRETCH_ROUTINES, VIDEOS, VIDEO_PENDING, routineSeconds_ }; // Node tests only

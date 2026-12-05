@@ -51,6 +51,15 @@ const PROJECTS = {
     targets: { 'Single-leg deficit calf raise': '3 × 10–15 each leg', 'Seated dumbbell calf raise': '3 × 15–20', 'Tibialis raise': '2 × 15–20',
       'Single-leg calf raise hold': '2 × 30 s each leg, halfway up, holding a dumbbell' },
   },
+  Armor: {
+    icon: '🥅', name: 'Soccer armor', order: 3,
+    why: 'The injuries that stop people playing are mostly hamstring strains, groin pulls, ankle sprains and knee ligament tears. These five moves target exactly those: Nordic curls for the hamstrings, Copenhagen planks for the groin, and landing, balance and single-leg control for the ankles and knees.',
+    how: 'Twice a week, about 12 minutes, at least 2 days apart: after Workout B and on a rest day. Nordic curls make the hamstrings very sore for the first 2 weeks, so start at the low numbers and lower as slowly as you can. Before every game, practice or run, do the "Soccer warm-up" routine in the Stretch tab.',
+    ex: ['Nordic hamstring curl', 'Copenhagen plank', 'Skater hop and stick', 'Single-leg squat to chair', 'Single-leg balance reach'],
+    targets: { 'Nordic hamstring curl': '2 × 3–6, lower as slowly as you can', 'Copenhagen plank': '3 × 15–20 s each side, knee on a couch or chair',
+      'Skater hop and stick': '3 × 5–8 each side, hold each landing 2 s', 'Single-leg squat to chair': '3 × 5–8 each leg',
+      'Single-leg balance reach': '2 × 30–45 s each leg' },
+  },
 };
 
 /** Pure: which workout is next. A planned day (Thu/Sat/Sun) wins; otherwise rotate A -> B -> C after the last one logged. */
@@ -81,7 +90,7 @@ function num_(v) { return (v === '' || v === null || isNaN(v)) ? null : Number(v
 // separate inbox project, so that one part is always read fresh.
 const CACHE_TTL = 21600;            // seconds (6 hours, the most CacheService allows)
 const CACHE_CHUNK = 30000;
-const CACHE_SHAPE = 'app3';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
+const CACHE_SHAPE = 'app4';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
 function cache_() { return CacheService.getScriptCache(); }
 function bumpCache_() { cache_().put('gen', String(Date.now()), CACHE_TTL); }
 function cacheGet_(key) {
