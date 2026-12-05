@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <?!= include('Parser'); ?>
+<?!= include('Energy'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -440,6 +441,14 @@
   nav { background: rgba(8,11,17,.72); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); border-top: 1px solid var(--border); }
   nav button.on { box-shadow: inset 0 3px 0 var(--lime); text-shadow: 0 0 12px rgba(184,242,62,.6); background: radial-gradient(60% 80% at 50% 0%, rgba(184,242,62,.12), transparent 70%); }
   .toast { border-radius: 14px; box-shadow: var(--lime-glow); }
+  .needs-big { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 2px; }
+  .needs-big b { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 40px; line-height: 1; }
+  .needs-big span { color: var(--text-secondary); font-size: 14px; }
+  .needs-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .needs-row div { border: 1px solid var(--border); border-radius: 14px; padding: 10px; background: rgba(255,255,255,.03); }
+  .needs-row b { display: block; font-size: 20px; } .needs-row span { font-size: 12px; color: var(--text-muted); }
+  .needs-cov { height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; margin: 6px 0 4px; }
+  .needs-cov i { display: block; height: 100%; background: var(--lime); border-radius: 4px; }
 </style>
 </head>
 <body>
@@ -606,7 +615,7 @@
       <div class="tile"><div class="k">Flex (7 days)</div><div class="v" id="pFlex">—</div><div class="s" id="pFlexS">avg minutes a day</div></div>
       <div class="tile"><div class="k">Active calories</div><div class="v" id="pBurn">—</div><div class="s">avg burned, 7 days</div></div>
     </div>
-    <div class="card" id="calCard"><h2>Calorie check (every 2 weeks)</h2><div id="calTxt" class="muted"></div></div>
+    <div class="card" id="calCard"><h2>Your calorie needs</h2><div id="calTxt"></div></div>
     <div class="card"><h2>Weight</h2><div class="chart"><canvas id="cWeight" role="img" aria-label="Daily weight and weekly average"></canvas></div></div>
     <div class="card"><h2>Weekly change (lb)</h2><div class="chart"><canvas id="cChg" role="img" aria-label="Weekly weight change"></canvas></div><div class="muted">Dashed lines: target band.</div></div>
     <div class="card"><h2>Calories (days logged)</h2><div class="chart"><canvas id="cKcal" role="img" aria-label="Daily calories vs target"></canvas></div><div class="muted">Dashed line: current calorie target.</div></div>
@@ -925,8 +934,7 @@ function renderProgress() {
   const tk = D.food ? D.food.totals : null;
   $('pToday').textContent = tk && curDate === D.today ? tk.kcal.toLocaleString() + ' kcal' : '—';
   $('pTodayS').textContent = tk && curDate === D.today ? `${tk.p} g protein · ${tk.w} oz water` : '';
-  $('calTxt').innerHTML = D.calCheck ? `<b>${D.calCheck.cal}</b> — 2-week average ${D.calCheck.rate2 > 0 ? '+' : ''}${D.calCheck.rate2.toFixed(2)} lb/wk (target ${t.low}–${t.high}). Current target ${t.calories} kcal.`
-    : `First check after 3 weeks of weigh-ins. Current target ${t.calories} kcal.`;
+  renderNeeds(t);
   const A = D.activity || { series: [] }, a7 = A.series.filter(x => x.d > addDays(D.today, -7));
   const avgOf = f => { const v = a7.map(f).filter(x => x != null); return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null; };
   const as = avgOf(x => x.st), ab = avgOf(x => x.ak);
@@ -1545,6 +1553,37 @@ function undoDrink(name) {
 function syncChecklist() { const e = D.entry || {}, md = e.mealsDetail || '';
   [...$('meals').children].forEach(b => b.classList.toggle('on', md.includes(b.dataset.c)));
   $('prot').classList.toggle('on', e.protein === 'Y'); $('water').classList.toggle('on', e.water === 'Y'); }
+// ---------- Your calorie needs: worked out from your own weight trend and what you log (see Energy.html) ----------
+function renderNeeds(t) {
+  const el = $('calTxt'); if (!el) return;
+  const fmt = n => Math.round(n).toLocaleString();
+  const est = estimateNeeds(D.series.map(x => ({ d: x.d, w: x.w, k: x.k })), D.today);
+  if (!est.ok) {
+    const n = est.need, bits = [n.days && n.days + ' more day' + (n.days > 1 ? 's' : ''), n.weighIns && n.weighIns + ' more weigh-in' + (n.weighIns > 1 ? 's' : ''), n.logged && n.logged + ' more day' + (n.logged > 1 ? 's' : '') + ' of food logged'].filter(Boolean);
+    el.innerHTML = `<p class="muted">Needs ${bits.join(', ')} before it can work out your needs from your own data. Current target ${fmt(t.calories)} kcal.</p>`;
+    return;
+  }
+  const plan = planNeeds(est, D.profile, { low: t.low, high: t.high });
+  const dir = est.rateWk > 0.05 ? 'gaining ' + est.rateWk.toFixed(2) : est.rateWk < -0.05 ? 'losing ' + Math.abs(est.rateWk).toFixed(2) : 'holding steady at';
+  const cov = plan && plan.coverage, covPct = cov ? Math.round(cov * 100) : null, near = Math.abs(plan.targetLog - t.calories) < 100;
+  el.innerHTML = `
+    <div class="needs-big"><b>${fmt(est.maintLog)}</b><span>kcal a day on your log keeps your weight steady</span></div>
+    <div class="muted" style="font-size:13px">Likely range ${fmt(est.low)}–${fmt(est.high)}. ${est.early ? `Early estimate from ${est.days} days; it sharpens every week and settles after about 4 weeks.` : `From the last ${est.days} days.`}</div>
+    <div class="needs-row">
+      <div><b>${est.trendNow} lb</b><span>trend weight, ${dir}${est.rateWk > 0.05 || est.rateWk < -0.05 ? ' lb/week' : ''}</span></div>
+      <div><b>${fmt(est.avgLogged)}</b><span>kcal logged on average</span></div>
+    </div>
+    ${cov && cov < 0.95 ? `<div style="font-size:14px">Your log catches about <b>${covPct}%</b> of what you eat</div><div class="needs-cov"><i style="width:${Math.min(100, covPct)}%"></i></div>
+      <div class="muted" style="font-size:13px">Someone your size and activity typically burns about ${fmt(plan.burn)} kcal a day. The gap is usually cooking oil and butter, drinks, snacks between meals and restaurant portions. That's fine: the numbers here already allow for it, as long as you keep logging the way you do now.</div>` : ''}
+    <div style="margin-top:12px;font-size:15px">To gain ${t.low}–${t.high} lb a week: aim for your log to read about <b>${fmt(plan.targetLog)} kcal</b> a day.</div>
+    ${near ? `<div class="muted" style="font-size:13px;margin-top:4px">That's your current target already.</div>` : `<button class="btn2" style="margin-top:10px;width:100%" onclick="useNeeds(${plan.targetLog}, this)">Use ${fmt(plan.targetLog)} as my daily target <span class="muted">(now ${fmt(t.calories)})</span></button>`}
+    <div class="muted" style="font-size:12px;margin-top:10px">How it works: about 3,500 kcal of extra food adds about 1 lb. Comparing what you logged with how your smoothed weight moved shows what your log reads when you're at maintenance. Single high or low weigh-ins (water, salt) barely move the trend.</div>`;
+}
+function useNeeds(kcal, btn) {
+  if (!btn.classList.contains('confirm')) { btn.classList.add('confirm'); btn.textContent = `Tap again to set ${kcal.toLocaleString()} kcal`; setTimeout(() => { if (btn.isConnected) renderProgressIfOpen(); }, 4000); return; }
+  btn.disabled = true; btn.textContent = 'Saving…'; begin();
+  google.script.run.withSuccessHandler(d => { toast('Daily target set to ' + kcal.toLocaleString() + ' kcal'); settle(d); }).withFailureHandler(opFail).setCalorieTarget(kcal, curDate);
+}
 function renderProgressIfOpen() { if ($('t-prog').classList.contains('on')) renderProgress(); }
 
 // ---------- HEADER: greeting, date, quote of the day ----------

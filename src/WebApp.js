@@ -81,7 +81,7 @@ function num_(v) { return (v === '' || v === null || isNaN(v)) ? null : Number(v
 // separate inbox project, so that one part is always read fresh.
 const CACHE_TTL = 21600;            // seconds (6 hours, the most CacheService allows)
 const CACHE_CHUNK = 30000;
-const CACHE_SHAPE = 'app2';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
+const CACHE_SHAPE = 'app3';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
 function cache_() { return CacheService.getScriptCache(); }
 function bumpCache_() { cache_().put('gen', String(Date.now()), CACHE_TTL); }
 function cacheGet_(key) {
@@ -116,10 +116,29 @@ function getAppData(dateKey) {
 }
 /** After a save: start a new cache generation, then rebuild from the Sheet. */
 function freshAppData_(dateKey) { bumpCache_(); return getAppData(dateKey); }
+
+/**
+ * Set a new daily calorie target from the app (the weight-trend estimate on the Progress tab).
+ * Writes Start Here!B7 and adds a row to the Calorie history table below it, as the sheet asks for.
+ */
+function setCalorieTarget(kcal, dateKey) {
+  kcal = Math.round(Number(kcal));
+  if (!(kcal >= 1200 && kcal <= 5000)) throw new Error('Target must be between 1,200 and 5,000 kcal');
+  const sh = ss_().getSheetByName('Start Here');
+  sh.getRange('B7').setValue(kcal);
+  // The history table runs from row 19 down to the next section's heading; add a row to it if it is full.
+  const col = sh.getRange('A19:A80').getValues().map(x => x[0]);
+  let stop = col.findIndex((x, i) => i > 0 && typeof x === 'string' && x.trim() !== ''); if (stop < 0) stop = col.length;
+  let r = col.slice(0, stop).findIndex(x => x === '');
+  if (r < 0) { sh.insertRowBefore(19 + stop); r = stop; }
+  sh.getRange(19 + r, 1, 1, 3).setValues([[new Date(), kcal, 'From the weight-trend estimate in the app']]);
+  return freshAppData_(dateKey);
+}
 /** Called by the 15-minute trigger so the next app open is fast and reflects edits made in the Sheet. */
 function warmCache_() { bumpCache_(); getAppData(null); }
 
 function buildAppData_(dateKey) {
+  try { fillMissingMacros_(); } catch (e) { console.warn('macro fill: ' + e); }   // one time only; does nothing afterwards
   const t0 = Date.now(), lap = [], mark = n => lap.push(n + ' ' + (Date.now() - t0));   // timing, shown in Executions logs
   const ss = ss_(), tz = ss.getSpreadsheetTimeZone(); mark('open');
   const today = key_(new Date(), tz);
@@ -171,7 +190,7 @@ function buildAppData_(dateKey) {
   const since = Utilities.formatDate(new Date(Date.now() - 112 * 86400000), tz, 'yyyy-MM-dd');
   const wlog = wv.map(r => [key_(r[0], tz), String(r[1] || ''), String(r[2]), num_(r[3]), String(r[4] || ''), num_(r[5])]).filter(r => r[0] >= since);
   return { today, dateKey, entry, series: series.slice(-120), weekly, targets, last, wlog,
-    next: nextWorkout_(Number(Utilities.formatDate(new Date(), tz, 'u')), lastLetter), workoutInfo: WORKOUT_INFO, lastLetter, lastWorkoutDate: lastDate, lastSession, workouts: WORKOUTS, projects: PROJECTS, calCheck: cal, food, activity, chores, stretches: STRETCHES, routines: STRETCH_ROUTINES, videos: VIDEOS, name: CONFIG.NAME || '' };
+    next: nextWorkout_(Number(Utilities.formatDate(new Date(), tz, 'u')), lastLetter), workoutInfo: WORKOUT_INFO, lastLetter, lastWorkoutDate: lastDate, lastSession, workouts: WORKOUTS, projects: PROJECTS, calCheck: cal, profile: CONFIG.PROFILE || null, food, activity, chores, stretches: STRETCHES, routines: STRETCH_ROUTINES, videos: VIDEOS, name: CONFIG.NAME || '' };
 }
 
 /** Write one Daily Log row (finds the row by date). */

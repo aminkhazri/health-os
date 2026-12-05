@@ -20,6 +20,9 @@ const CONFIG = {
   MINDFUL_GOAL_MIN: 10,      // minutes/day of breathing or meditation for the 🧘 Calm gauge
   STRETCH_GOAL_MIN: 5,       // minutes/day of stretching for the 🤸 Flex gauge
   STEP_GOAL: 8000,           // steps/day for the 👟 gauge (from the iPhone via Apple Health)
+  // Used only to estimate what someone your size typically burns (Progress tab, "Your calorie needs").
+  // activity: 1.55 = on your feet a lot or training most days. Update the age each birthday.
+  PROFILE: { heightIn: 70, age: 30, sex: 'M', activity: 1.55 },
   INBOX_URL: '',             // public URL of the separate "Health OS Inbox" project (see inbox/)    // mg/day — commonly cited limit for healthy adults; gauge turns red past it
 
   // ISO weekdays: 1=Mon … 7=Sun — drive the daily checklist

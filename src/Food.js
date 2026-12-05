@@ -63,6 +63,47 @@ const FOOD_SEED = [
 ];
 
 /** ONE-TIME / UPGRADE (idempotent): create or upgrade the Foods + Food Log tabs and the total columns. */
+// Protein / carbs / fat for saved foods that only had calories (one-time fill, Dec 2026). Values are typical for a serving with the
+// calories already saved, so the calories don't change. Only cells that are still empty or 0 are written.
+const MACRO_FILL = {
+  'Granola': [8, 50, 14],
+  'Chocolate': [1, 12, 6],
+  'Pita': [3, 20, 1],
+  'Avocado spread': [1, 5, 8],
+  '2 slices of pizza': [26, 72, 24],
+  '4 sausages avocados': [20, 8, 38],
+  'Butter': [0, 0, 28],
+  'Jelly': [0, 13, 0],
+  'Waffle nutt': [7, 42, 17],
+  'Burrito': [22, 60, 18],
+  'Pizza': [21, 58, 20],
+  'Sandwich': [25, 50, 21],
+  'French fries': [4, 45, 17],
+  'Beef': [30, 0, 25],
+  'Pitta': [15, 50, 10],
+  'Jambalaya': [45, 100, 34],
+  'Cookies': [2, 20, 7],
+  'Kimchi': [4, 20, 2],
+  'Nutt paste': [7, 6, 16],
+  'Soup': [30, 70, 32],
+  'Cake': [5, 65, 25],
+  'Breakfast': [30, 60, 36],
+  'Brioche': [5, 30, 7],
+  'Cereal': [8, 70, 4],
+  'Beer': [2, 16, 0],
+  'Quiche': [12, 18, 25]
+};
+function fillMissingMacros_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('MACROS_FILLED_V1')) return 0;
+  const sh = ss_().getSheetByName('Foods'); if (!sh) return 0;
+  const rng = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 7), v = rng.getValues(); let n = 0;
+  v.forEach(r => { const m = MACRO_FILL[String(r[0]).trim()]; if (m && !(num_(r[4]) || num_(r[5]) || num_(r[6]))) { r[4] = m[0]; r[5] = m[1]; r[6] = m[2]; n++; } });
+  if (n) rng.setValues(v);
+  props.setProperty('MACROS_FILLED_V1', new Date().toISOString() + ' filled ' + n);
+  return n;
+}
+
 function setupFood() {
   const ss = ss_();
   let foods = ss.getSheetByName('Foods');
