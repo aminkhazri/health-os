@@ -12,6 +12,7 @@
 <?!= include('Coach'); ?>
 <?!= include('Ready'); ?>
 <?!= include('Lasting'); ?>
+<?!= include('Load'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -461,6 +462,19 @@
   .lt-up { color: var(--lime); font-weight: 700; } .lt-down { color: #ffb36b; font-weight: 700; }
   .lt-row details { margin-top: 4px; font-size: 13px; color: var(--text-secondary); } .lt-row summary { color: var(--text-muted); cursor: pointer; }
   .lt-row input { margin-top: 6px; }
+  .sp-line { font-size: 14px; color: var(--text-secondary); margin: 8px 0 4px; } .sp-line b { color: var(--text-primary); }
+  .sp-bars { display: flex; align-items: flex-end; gap: 6px; height: 64px; margin: 10px 0 2px; }
+  .sp-bars div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .sp-bars i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--series-1-soft); min-height: 2px; }
+  .sp-bars div:last-child i { background: var(--lime); }
+  .sp-bars span { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+  .sp-spike { background: rgba(242,113,107,.16); color: var(--bad); }
+  .sp-form { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .sp-types { display: flex; flex-wrap: wrap; gap: 6px; } .sp-types .chip { flex: 0 0 auto; padding: 8px 12px; font-size: 14px; }
+  .sp-eff { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; } .sp-eff button { padding: 9px 0; font-size: 14px; }
+  .sp-list { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .sp-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+  .sp-list button { margin: 0; padding: 4px 10px; font-size: 13px; }
   .ready-flag { margin-top: 8px; font-size: 14px; color: #ffb36b; }
   .ready-mini { margin-top: 12px; font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .coach { display: flex; gap: 6px; align-items: baseline; margin-top: 6px; font-size: 14px; line-height: 1.35; color: var(--text-secondary); }
@@ -582,6 +596,7 @@
   <!-- WORKOUT -->
   <section class="tab" id="t-work">
     <div class="card" id="readyCard" hidden></div>
+    <div class="card" id="sportCard"></div>
     <div class="card">
       <h2>Session</h2>
       <div class="seg scroll" id="letter"></div>
@@ -853,7 +868,7 @@ function saveDay() {
 // Next-session advice (Coach.html): the icon in front of the line on each exercise card and in the guided player.
 const COACH_ICON = { up: '↑', down: '↓', same: '→', harder: '★', maxed: '★', logw: '✎', first: '•', nodata: '✎' };
 function renderWorkout() {
-  renderReady();
+  renderReady(); renderSport();
   if (!$('wdate').value) { $('wdate').value = D.today; $('wdate').max = D.today; letter = D.next; }
   const WI = D.workoutInfo || { names: {}, targets: {} };
   const PR = D.projects || {};
@@ -1311,6 +1326,59 @@ function saveLasting() {
     const pbs = items.filter(it => { const t = LASTING_TESTS.find(x => x.name === it.name), b = before.tests[t.id].best; return b && (t.lower ? it.value < b.v : it.value > b.v); });
     toast(pbs.length ? `🏆 New best: ${pbs.map(p => p.name).join(', ')}` : `Saved ${items.length} result${items.length > 1 ? 's' : ''} 🧬`);
   }).withFailureHandler(e => { $('ltSave').disabled = false; $('ltSave').textContent = 'Save results'; fail(e); }).saveTests({ date, items });
+}
+// ---------- Soccer and cardio log + training load (see Load.html). Sessions go to the "Sport Log" tab. ----------
+const SP_TYPES = [['Soccer game', '⚽ Game'], ['Soccer practice', '⚽ Pickup or practice'], ['Run', '🏃 Run'], ['Bike', '🚴 Bike'], ['Walk or hike', '🥾 Walk or hike'], ['Swim', '🏊 Swim'], ['Other', '➕ Other']];
+let SP = { open: false, type: 'Soccer practice', eff: null };
+function sportSessions() {
+  return (D.sport || []).map(r => ({ d: r[0], type: r[1], min: r[2], rpe: r[3], dist: r[4], notes: r[5], row: r[6] }));
+}
+function renderSport() {
+  const el = $('sportCard'); if (!el || !D) return;
+  const own = sportSessions(), L = trainingLoad(own.concat(gymSessions(D.wlog, D.projects)), D.today);
+  const chip = { building: 'ready-normal', low: 'ready-normal', sweet: 'ready-go', high: 'ready-easy', spike: 'sp-spike' }[L.zone];
+  const top = Math.max(1, ...L.weeks), fmt = n => Math.round(n).toLocaleString();
+  const bars = L.weeks.map((w, i) => `<div><i style="height:${Math.round(w / top * 52)}px" title="${fmt(w)}"></i><span>${i === 5 ? 'this wk' : (5 - i) + 'w ago'}</span></div>`).join('');
+  const recent = own.slice().sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 5);
+  const label = t => (SP_TYPES.find(x => x[0] === t) || [t, t])[1];
+  const typeChips = SP_TYPES.map(([v, l]) => `<button class="chip${SP.type === v ? ' on' : ''}" onclick="SP.type='${v}';renderSport()">${l}</button>`).join('');
+  const effBtns = Array.from({ length: 10 }, (_, i) => `<button class="${SP.eff === i + 1 ? 'on' : ''}" onclick="SP.eff=${i + 1};renderSport()">${i + 1}</button>`).join('');
+  const keep = id => { const x = $(id); return x ? esc(x.value) : ''; };
+  const distOk = /Run|Bike|Walk|Swim/.test(SP.type);
+  el.innerHTML = `<div class="lt-head"><h2>⚽ Soccer & cardio</h2><span class="ready-chip ${chip}" style="font-size:12px">${L.headline}</span></div>
+    <div class="sp-line">Last 7 days <b>${fmt(L.acute)}</b>${L.zone === 'building' ? '' : ` · usual week <b>${fmt(L.chronic)}</b> · ratio <b>${L.ratio.toFixed(2)}</b>`}</div>
+    <div class="sp-bars" role="img" aria-label="Training load in each of the last 6 weeks">${bars}</div>
+    <p style="margin:8px 0 0;font-size:14px">${esc(L.advice)}</p>
+    ${SP.open ? `<div class="sp-form">
+      <div class="sp-types">${typeChips}</div>
+      <div class="row" style="margin-top:10px">
+        <div><label class="f" for="spDate">Date</label><input id="spDate" type="date" value="${keep('spDate') || D.today}"></div>
+        <div><label class="f" for="spMin">Minutes</label><input id="spMin" type="number" inputmode="numeric" placeholder="60" value="${keep('spMin')}"></div>
+        ${distOk ? `<div><label class="f" for="spDist">Miles</label><input id="spDist" type="number" inputmode="decimal" step="0.1" placeholder="optional" value="${keep('spDist')}"></div>` : ''}
+      </div>
+      <label class="f" style="margin-top:10px">Effort: how hard did the whole session feel? ${SP.eff ? `<b>${SP.eff} · ${LOAD_EFFORT[SP.eff]}</b>` : ''}</label>
+      <div class="seg sp-eff">${effBtns}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px">3 easy jog · 5 steady run · 7 competitive pickup · 9 full game going all out</div>
+      <label class="f" for="spNotes" style="margin-top:10px">Notes</label><input id="spNotes" type="text" placeholder="optional, e.g. turf, sore calf" value="${keep('spNotes')}">
+      <button class="primary" id="spSave" onclick="saveSportUI()">Save session</button>
+      <button class="btn2" style="width:100%" onclick="SP.open=false;renderSport()">Cancel</button></div>`
+    : `<button class="btn2" style="width:100%" onclick="SP.open=true;SP.eff=null;renderSport()">+ Log a game, run or ride</button>`}
+    ${recent.length ? `<ul class="sp-list">${recent.map(r => `<li><span>${fmtDate(r.d, { weekday: 'short', month: 'short', day: 'numeric' })} · ${label(r.type)} · ${r.min} min · ${r.rpe}/10${r.dist ? ' · ' + r.dist + ' mi' : ''}</span>${r.d > addDays(D.today, -8) ? `<button class="btn2" onclick="delSport(this,${r.row},'${r.d}','${esc(r.type)}')">Remove</button>` : ''}</li>`).join('')}</ul>` : ''}
+    <div class="muted" style="font-size:12px;margin-top:8px">Load = minutes × effort. Gym sessions count automatically as an estimate (45 min at 6/10; projects 20 min at 5/10).</div>`;
+}
+function saveSportUI() {
+  const min = Number($('spMin').value);
+  if (!(min > 0)) return toast('Enter the minutes');
+  if (!SP.eff) return toast('Pick an effort, 1 to 10');
+  $('spSave').disabled = true; $('spSave').textContent = 'Saving…';
+  const o = { date: $('spDate').value || D.today, type: SP.type, minutes: min, effort: SP.eff, distance: $('spDist') ? $('spDist').value : '', notes: $('spNotes').value };
+  google.script.run.withSuccessHandler(d => { D = d; saveCache(); SP.open = false; renderSport(); toast(`${o.type} saved: load ${Math.round(min * SP.eff)} ⚽`); })
+    .withFailureHandler(e => { $('spSave').disabled = false; $('spSave').textContent = 'Save session'; fail(e); }).saveSport(o);
+}
+function delSport(btn, row, d, type) {
+  if (!btn.classList.contains('confirm')) { btn.classList.add('confirm'); btn.textContent = 'Tap to remove'; setTimeout(() => { if (btn.isConnected) { btn.classList.remove('confirm'); btn.textContent = 'Remove'; } }, 4000); return; }
+  btn.disabled = true;
+  google.script.run.withSuccessHandler(d2 => { D = d2; saveCache(); renderSport(); toast('Removed'); }).withFailureHandler(fail).deleteSport(row, d, type);
 }
 // ---------- Readiness: how hard to train today, from this morning's sleep, energy and resting heart rate (see Ready.html) ----------
 let RD = null;   // today's reading, used by the Workout tab and the guided player

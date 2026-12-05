@@ -1,0 +1,76 @@
+<script>
+/**
+ * Training load: how much work your body has done lately compared with what it is used to.
+ * Pure functions (no DOM, no Google services), unit-tested in Node (tests/load.test.js).
+ *
+ * Each session's load = minutes × effort (1–10, how hard it felt overall). A 60-minute pickup game at
+ * effort 7 = 420. This "session effort" method is used by pro teams because it works for any sport.
+ *
+ *   this week  = load in the last 7 days
+ *   usual week = average weekly load over the last 28 days
+ *   ratio      = this week ÷ usual week
+ * Injury risk climbs when the ratio jumps well above 1 (doing much more than you are used to), and fitness
+ * fades when it stays well below. The ratio is a guide, not a rule: it needs 3 weeks of history to mean much.
+ *
+ * Gym sessions from the Workout Log have no time or effort recorded, so they count as an estimate:
+ * a main session 45 min × 6 = 270, a project session 20 min × 5 = 100.
+ */
+(function (root) {
+  const GYM_MAIN = 270, GYM_PROJECT = 100, MIN_DAYS = 21;
+  const toUTC = k => Date.UTC(+k.slice(0, 4), k.slice(5, 7) - 1, +k.slice(8, 10));
+  const daysBetween = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 86400000);
+  const addDays = (k, n) => new Date(toUTC(k) + n * 86400000).toISOString().slice(0, 10);
+  const EFFORT = ['', 'Very easy', 'Easy', 'Moderate', 'Somewhat hard', 'Hard', 'Hard', 'Very hard', 'Very hard', 'Near max', 'All out'];
+
+  /** One entry per gym session (date + session letter) from wlog rows [date, session, exercise, ...]. projects: { letter: ... } */
+  function gymSessions(wlog, projects) {
+    const seen = {};
+    (wlog || []).forEach(r => { const k = r[0] + '|' + r[1]; if (!seen[k]) seen[k] = { d: r[0], gym: true, project: !!(projects && projects[r[1]]), load: (projects && projects[r[1]]) ? GYM_PROJECT : GYM_MAIN }; });
+    return Object.values(seen);
+  }
+
+  /**
+   * sessions: [{ d, min, rpe }] or [{ d, load }] (gym estimates). Days after todayKey are ignored.
+   * Returns { acute, chronic, ratio, zone, weeks, cap, days, hardStreak, headline, advice }
+   *   zone: 'building' (under 3 weeks of history) | 'low' | 'sweet' | 'high' | 'spike'
+   *   weeks: load in each of the last 6 seven-day blocks, oldest first (the last one is "this week")
+   *   cap: a sensible most for the next 7 days (1.3 × usual week), null while building
+   *   hardStreak: hard sessions (effort 7+) on consecutive days ending today or yesterday
+   */
+  function trainingLoad(sessions, todayKey) {
+    const byDay = {};
+    let first = null;
+    (sessions || []).forEach(s => {
+      if (!s || !s.d || s.d > todayKey) return;
+      const load = s.load != null ? Number(s.load) : (Number(s.min) || 0) * (Number(s.rpe) || 0);
+      if (!(load > 0)) return;
+      const b = byDay[s.d] = byDay[s.d] || { load: 0, hard: false }; b.load += load; if (s.rpe >= 7) b.hard = true;
+      if (!first || s.d < first) first = s.d;
+    });
+    const sumRange = (from, to) => Object.keys(byDay).reduce((a, d) => a + (d > from && d <= to ? byDay[d].load : 0), 0);
+    const acute = Math.round(sumRange(addDays(todayKey, -7), todayKey));
+    const chronic = Math.round(sumRange(addDays(todayKey, -28), todayKey) / 4);
+    const weeks = []; for (let i = 5; i >= 0; i--) weeks.push(Math.round(sumRange(addDays(todayKey, -7 * (i + 1)), addDays(todayKey, -7 * i))));
+    const days = first ? daysBetween(first, todayKey) + 1 : 0;
+    let hardStreak = 0, k = byDay[todayKey] && byDay[todayKey].hard ? todayKey : addDays(todayKey, -1);
+    while (byDay[k] && byDay[k].hard) { hardStreak++; k = addDays(k, -1); }
+
+    let zone, ratio = null;
+    if (days < MIN_DAYS || chronic < 100) zone = 'building';
+    else { ratio = Math.round(acute / chronic * 100) / 100; zone = ratio < 0.8 ? 'low' : ratio <= 1.3 ? 'sweet' : ratio <= 1.5 ? 'high' : 'spike'; }
+    const cap = zone === 'building' ? null : Math.round(chronic * 1.3 / 10) * 10;
+    const txt = {
+      building: ['Building your baseline', `Log every game, run and ride for ${Math.max(0, MIN_DAYS - days)} more day${MIN_DAYS - days === 1 ? '' : 's'} and this starts comparing each week with what you're used to.`],
+      low: ['Lighter than usual', 'You did less than your usual week. Fine for a rest week; if it lasts more than 2 weeks, fitness starts to slip, so build back gradually.'],
+      sweet: ['In the sweet spot', 'This week matches what your body is used to: the zone where fitness grows with the lowest injury risk.'],
+      high: ['Ramping up', `This week is well above your usual. Keep the next 7 days under about ${cap.toLocaleString('en-US')} and make sure the next session is easy.`],
+      spike: ['Big spike: injury risk is up', `You've done much more than your body is used to. Make the next 2–3 days easy (walk, stretch, light gym) and keep the next 7 days under about ${cap.toLocaleString('en-US')}. Most soft-tissue injuries follow spikes like this.`]
+    }[zone];
+    let advice = txt[1];
+    if (hardStreak >= 2) advice += ` That's ${hardStreak} hard days in a row: take an easy day before the next game.`;
+    return { acute, chronic, ratio, zone, weeks, cap, days, hardStreak, headline: txt[0], advice };
+  }
+
+  root.LOAD_EFFORT = EFFORT; root.gymSessions = gymSessions; root.trainingLoad = trainingLoad;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>

@@ -90,7 +90,7 @@ function num_(v) { return (v === '' || v === null || isNaN(v)) ? null : Number(v
 // separate inbox project, so that one part is always read fresh.
 const CACHE_TTL = 21600;            // seconds (6 hours, the most CacheService allows)
 const CACHE_CHUNK = 30000;
-const CACHE_SHAPE = 'app5';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
+const CACHE_SHAPE = 'app6';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
 function cache_() { return CacheService.getScriptCache(); }
 function bumpCache_() { cache_().put('gen', String(Date.now()), CACHE_TTL); }
 function cacheGet_(key) {
@@ -195,12 +195,13 @@ function buildAppData_(dateKey) {
   const activity = getActivityData_(ss, dateKey, tz); mark('activity');
   const chores = getChores_(ss, today); mark('chores');
   const tests = getTests_(ss, tz); mark('tests');
+  const sport = getSport_(ss, tz); mark('sport');
   console.log('getAppData: built from the Sheet, ms: ' + lap.join(', '));
   // Workout history for the Body tab (recovery, weekly sets, strength): [date, session, exercise, sets, reps, weight], last 16 weeks.
   const since = Utilities.formatDate(new Date(Date.now() - 112 * 86400000), tz, 'yyyy-MM-dd');
   const wlog = wv.map(r => [key_(r[0], tz), String(r[1] || ''), String(r[2]), num_(r[3]), String(r[4] || ''), num_(r[5])]).filter(r => r[0] >= since);
   return { today, dateKey, entry, series: series.slice(-120), weekly, targets, last, wlog,
-    next: nextWorkout_(Number(Utilities.formatDate(new Date(), tz, 'u')), lastLetter), workoutInfo: WORKOUT_INFO, lastLetter, lastWorkoutDate: lastDate, lastSession, workouts: WORKOUTS, projects: PROJECTS, calCheck: cal, profile: CONFIG.PROFILE || null, food, activity, chores, tests, stretches: STRETCHES, routines: STRETCH_ROUTINES, videos: VIDEOS, name: CONFIG.NAME || '' };
+    next: nextWorkout_(Number(Utilities.formatDate(new Date(), tz, 'u')), lastLetter), workoutInfo: WORKOUT_INFO, lastLetter, lastWorkoutDate: lastDate, lastSession, workouts: WORKOUTS, projects: PROJECTS, calCheck: cal, profile: CONFIG.PROFILE || null, food, activity, chores, tests, sport, stretches: STRETCHES, routines: STRETCH_ROUTINES, videos: VIDEOS, name: CONFIG.NAME || '' };
 }
 
 /** Write one Daily Log row (finds the row by date). */
