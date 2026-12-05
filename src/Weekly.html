@@ -1,0 +1,91 @@
+<script>
+/**
+ * Sunday coach: a review of the week (Monday to Sunday) with your wins and ONE thing to change next week.
+ * Pure functions (no DOM, no Google services), unit-tested in Node (tests/weekly.test.js).
+ *
+ * Which week: on Sunday it is the week ending today; any other day it is the last finished week.
+ * The one thing to change is the biggest gap among: workouts, sleep, protein, weight gain, logging,
+ * training load and test day. Each gap gets a size (0–1) times a weight for how much it matters;
+ * the largest wins. Only one, because one change actually made beats five planned.
+ */
+(function (root) {
+  const toUTC = k => Date.UTC(+k.slice(0, 4), k.slice(5, 7) - 1, +k.slice(8, 10));
+  const addDays = (k, n) => new Date(toUTC(k) + n * 86400000).toISOString().slice(0, 10);
+  const dow = k => new Date(toUTC(k)).getUTCDay();   // 0 = Sunday
+  const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+  const r1 = x => x == null ? null : Math.round(x * 10) / 10;
+
+  /** The Monday–Sunday week to review. */
+  function reviewWeek(todayKey) {
+    const end = dow(todayKey) === 0 ? todayKey : addDays(todayKey, -dow(todayKey));
+    return { start: addDays(end, -6), end, current: end === todayKey };
+  }
+
+  function weekStats(I, start, end) {
+    const inW = d => d >= start && d <= end;
+    const S = (I.series || []).filter(x => inW(x.d));
+    const sessions = {}, projects = {};
+    (I.wlog || []).forEach(r => { if (!inW(r[0])) return; const k = r[0] + '|' + r[1]; ((I.projects || {})[r[1]] ? projects : sessions)[k] = 1; });
+    const sport = (I.sport || []).filter(r => inW(r[0]));
+    const sleep = S.map(x => x.s).filter(x => x > 0), prot = S.map(x => x.p).filter(x => x > 0), kcal = S.map(x => x.k).filter(x => x > 0);
+    const w = S.map(x => x.w).filter(x => x > 0), steps = (I.steps || []).filter(x => inW(x.d) && x.st > 0).map(x => x.st);
+    return {
+      workouts: Object.keys(sessions).length, projects: Object.keys(projects).length,
+      sportMin: sport.reduce((a, r) => a + (Number(r[2]) || 0), 0), sportN: sport.length,
+      sleep: r1(avg(sleep)), shortNights: sleep.filter(x => x < 6).length, sleepN: sleep.length,
+      protein: prot.length ? Math.round(avg(prot)) : null, proteinDays: prot.filter(x => x >= (I.proteinGoal || 150) * 0.9).length,
+      kcal: kcal.length ? Math.round(avg(kcal)) : null, weight: r1(avg(w)), weighIns: w.length,
+      steps: steps.length ? Math.round(avg(steps)) : null, calmDays: S.filter(x => x.m > 0).length, flexDays: S.filter(x => x.f > 0).length,
+      logged: S.length
+    };
+  }
+
+  /**
+   * I: { series, wlog, projects, sport, steps, targets: { workouts, low, high, calories }, proteinGoal, testsDue, loadZone }
+   * Returns { start, end, current, now, prev, change, wins: [text], focus: { area, title, why, how }, gaps }
+   */
+  function weekReview(I, todayKey) {
+    const W = reviewWeek(todayKey), t = I.targets || {}, goalP = I.proteinGoal || 150, goalW = t.workouts || 3;
+    const now = weekStats(I, W.start, W.end), prev = weekStats(I, addDays(W.start, -7), addDays(W.start, -1));
+    const change = now.weighIns >= 2 && prev.weighIns >= 2 ? r1(now.weight - prev.weight) : null;
+    const low = t.low != null ? t.low : 0.25, high = t.high != null ? t.high : 0.5;
+
+    const wins = [];
+    if (now.workouts >= goalW) wins.push(`All ${now.workouts} workouts done${now.workouts > prev.workouts ? `, up from ${prev.workouts}` : ''}`);
+    else if (now.workouts > prev.workouts) wins.push(`${now.workouts} workouts, up from ${prev.workouts} the week before`);
+    if (now.sleep >= 7) wins.push(`Slept ${now.sleep} h a night on average`);
+    else if (prev.sleep && now.sleep > prev.sleep + 0.3) wins.push(`Sleep up to ${now.sleep} h from ${prev.sleep} h`);
+    if (now.proteinDays >= 5) wins.push(`Hit protein on ${now.proteinDays} days`);
+    else if (now.protein && prev.protein && now.protein >= prev.protein + 10) wins.push(`Protein up to ${now.protein} g a day from ${prev.protein} g`);
+    if (change != null && change >= low * 0.8 && change <= high * 1.6) wins.push(`Weight up ${change} lb: right on plan`);
+    if (now.sportN) wins.push(`${now.sportN} game${now.sportN > 1 ? 's' : ''} or cardio session${now.sportN > 1 ? 's' : ''}, ${now.sportMin} min`);
+    if (now.logged >= 6) wins.push(`Logged ${now.logged} of 7 days`);
+    if (now.flexDays + now.calmDays >= 5) wins.push(`Stretch or calm on ${Math.max(now.flexDays, now.calmDays)} days`);
+
+    const gaps = [];
+    const add = (area, size, weight, title, why, how) => { if (size > 0.05) gaps.push({ area, score: Math.min(1, size) * weight, title, why, how }); };
+    if (I.loadZone === 'spike') add('load', 1, 1.1, 'Ease off next week', 'Your training load jumped well above what your body is used to.',
+      'Keep next week\'s total minutes about the same as your usual week, and make the day after every game an easy one.');
+    add('workouts', (goalW - now.workouts) / goalW, 1, `Get all ${goalW} workouts in`, `You did ${now.workouts} of ${goalW}${prev.workouts > now.workouts ? `, down from ${prev.workouts}` : ''}.`,
+      `Pick your ${goalW} days tonight and treat them like shifts. Short on time? A 20-minute project session still counts as showing up.`);
+    if (now.sleepN >= 3) add('sleep', (7 - now.sleep) / 1.5, 1, 'Protect your sleep', `You averaged ${now.sleep} h${now.shortNights ? `, with ${now.shortNights} night${now.shortNights > 1 ? 's' : ''} under 6` : ''}. Muscle is built while you sleep.`,
+      'Set a phone alarm 45 minutes before bed as your wind-down: screens away, tomorrow\'s things ready. Aim for lights out 30 minutes earlier on work nights.');
+    if (now.protein != null) add('protein', (goalP * 0.9 - now.protein) / goalP, 0.9, 'Add protein to two meals', `You averaged ${now.protein} g a day against ${goalP} g.`,
+      'Add one protein anchor to breakfast and one to your afternoon snack: Greek yogurt, eggs, a shake, tuna or chicken. That alone is about +40 g a day.');
+    if (change != null && change < low * 0.8) add('weight', (low - change) / Math.max(low, 0.1), 0.7, 'Eat a little more', `Weight moved ${change > 0 ? '+' : ''}${change} lb; the plan is +${low}–${high} lb a week.`,
+      'Add about 200 kcal a day: a glass of whole milk and a handful of nuts, or a bigger lunch portion. Check again next Sunday.');
+    if (change != null && change > high * 1.6) add('weight', (change - high) / Math.max(high, 0.1), 0.5, 'Slow the gain a touch', `Weight jumped ${change} lb; the plan is +${low}–${high} lb a week.`,
+      'Trim about 150 kcal a day, usually from snacks or drinks. One week can be water, so don\'t overreact.');
+    add('logging', (5 - now.logged) / 5, 0.6, 'Log 5 days or more', `Only ${now.logged} day${now.logged === 1 ? '' : 's'} logged; the app's advice is only as good as what it sees.`,
+      'Do the morning check-in at the same moment every day: weigh in, sleep, heart rate, energy. It takes one minute.');
+    if (I.testsDue) add('tests', 1, 0.3, 'Do your test day', 'Your 3-month "Body that lasts" tests are due.',
+      'Pick a fresh day, warm up with the soccer warm-up, and run through the seven tests on the Body tab. About 30 minutes.');
+    gaps.sort((a, b) => b.score - a.score);
+    const focus = gaps[0] || { area: 'keep', title: 'Repeat this week', why: 'No real gaps: workouts, sleep and food were all on plan.',
+      how: 'Same schedule next week. When things go this well, the only job is to keep showing up.' };
+    return { start: W.start, end: W.end, current: W.current, now, prev, change, wins: wins.slice(0, 4), focus, gaps };
+  }
+
+  root.reviewWeek = reviewWeek; root.weekReview = weekReview;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>

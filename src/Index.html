@@ -13,6 +13,7 @@
 <?!= include('Ready'); ?>
 <?!= include('Lasting'); ?>
 <?!= include('Load'); ?>
+<?!= include('Weekly'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -475,6 +476,14 @@
   .sp-list { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
   .sp-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
   .sp-list button { margin: 0; padding: 4px 10px; font-size: 13px; }
+  .wk-range { font-size: 13px; color: var(--text-muted); margin: -2px 0 8px; }
+  .wk-focus { border: 1px solid var(--lime); border-radius: 14px; padding: 12px; margin: 10px 0; background: rgba(184,242,62,.06); }
+  .wk-focus .k { font-size: 12px; color: var(--lime); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .wk-focus b { display: block; font-size: 18px; margin: 2px 0 4px; } .wk-focus p { margin: 4px 0 0; font-size: 14px; color: var(--text-secondary); }
+  .wk-wins { margin: 6px 0 0; padding: 0; list-style: none; font-size: 14px; } .wk-wins li { margin: 3px 0; } .wk-wins li::before { content: '✓ '; color: var(--lime); font-weight: 800; }
+  .wk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .wk-grid div { border: 1px solid var(--border); border-radius: 12px; padding: 8px; text-align: center; }
+  .wk-grid b { display: block; font-size: 18px; } .wk-grid span { font-size: 11px; color: var(--text-muted); }
   .ready-flag { margin-top: 8px; font-size: 14px; color: #ffb36b; }
   .ready-mini { margin-top: 12px; font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .coach { display: flex; gap: 6px; align-items: baseline; margin-top: 6px; font-size: 14px; line-height: 1.35; color: var(--text-secondary); }
@@ -508,6 +517,7 @@
       <div class="d" id="dlabel"></div>
       <button onclick="shiftDay(1)" aria-label="Next day">›</button>
     </div>
+    <div class="card" id="weekCard" hidden></div>
     <div class="fold-all"><button type="button" id="foldAll" onclick="foldAll()">Expand all</button></div>
     <div class="card fold" data-fold="morning">
       <h2 class="fold-h"><button class="fold-head" type="button" aria-expanded="false" aria-controls="fb-morning" onclick="toggleFold('morning')"><span class="fold-t">Morning</span><span class="fold-sum" id="sum-morning"></span><i class="fold-chev" aria-hidden="true"></i></button></h2>
@@ -629,6 +639,7 @@
   <section class="tab" id="t-body"><div id="bodyApp"></div><div class="card" id="lastCard"></div></section>
 
   <section class="tab" id="t-prog">
+    <div class="card" id="weekCard2"></div>
     <div class="card" id="profCard">
       <div class="prof-head"><h2>My daily progress</h2><span class="muted" id="profWhen">Today · % of each goal</span></div>
       <div class="radar"><canvas id="cRadar" role="img" aria-label="Daily progress radar: percent of each daily goal reached"></canvas></div>
@@ -842,6 +853,8 @@ function renderProfile() {
 // ---------- TODAY ----------
 function renderToday() {
   const e = D.entry || {};
+  const wd = new Date(D.today + 'T12:00:00').getDay(), wc = $('weekCard');
+  if (curDate === D.today && (wd === 0 || wd === 1)) { wc.hidden = false; renderWeek('weekCard'); } else wc.hidden = true;   // Sunday and Monday only
   $('dlabel').textContent = (curDate === D.today ? 'Today · ' : '') + fmtDate(curDate);
   $('w').value = e.weight ?? ''; $('s').value = e.sleep ?? ''; $('hr').value = e.hr ?? ''; $('notes').value = e.notes || '';
   $('energy').innerHTML = [1,2,3,4,5].map(i => `<button class="${e.energy===i?'on':''}" onclick="pickEnergy(${i})">${i}</button>`).join('');
@@ -963,7 +976,7 @@ function saveW() {
 
 // ---------- PROGRESS ----------
 function renderProgress() {
-  renderProfile();
+  renderProfile(); renderWeek('weekCard2');
   const W = D.weekly, cur = W[W.length - 1] || {}, t = D.targets;
   const avg = cur.avg ?? (D.series.filter(x => x.w != null).slice(-1)[0] || {}).w ?? null;
   $('pAvg').textContent = avg == null ? 'No weigh-ins yet' : n1(avg) + ' lb';
@@ -1379,6 +1392,30 @@ function delSport(btn, row, d, type) {
   if (!btn.classList.contains('confirm')) { btn.classList.add('confirm'); btn.textContent = 'Tap to remove'; setTimeout(() => { if (btn.isConnected) { btn.classList.remove('confirm'); btn.textContent = 'Remove'; } }, 4000); return; }
   btn.disabled = true;
   google.script.run.withSuccessHandler(d2 => { D = d2; saveCache(); renderSport(); toast('Removed'); }).withFailureHandler(fail).deleteSport(row, d, type);
+}
+// ---------- Sunday coach: the week in review and one thing to change (see Weekly.html) ----------
+function renderWeek(id) {
+  const el = $(id); if (!el || !D) return;
+  const sess = sportSessions();
+  const L = trainingLoad(sess.concat(gymSessions(D.wlog, D.projects)), D.today);
+  const R = weekReview({ series: D.series, wlog: D.wlog, projects: D.projects, sport: D.sport || [], steps: (D.activity || {}).series || [],
+    targets: D.targets, proteinGoal: ((D.food && D.food.targets) || {}).protein || 150, testsDue: testSummary(D.tests || [], D.today).due, loadZone: L.zone }, D.today);
+  const N = R.now, P = R.prev, t = D.targets, f = R.focus;
+  const arrow = (a, b) => a == null || b == null || a === b ? '' : ` <span class="${a > b ? 'lt-up' : 'lt-down'}" style="font-size:11px">${a > b ? '▲' : '▼'}</span>`;   // compared with the week before
+  const tile = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
+  el.innerHTML = `<h2>📋 ${R.current ? 'Your week' : 'Last week'} in review</h2>
+    <div class="wk-range">${fmtDate(R.start, { month: 'short', day: 'numeric' })} – ${fmtDate(R.end, { month: 'short', day: 'numeric' })}${R.current ? ' · this week, ending today' : ''}</div>
+    ${R.wins.length ? `<ul class="wk-wins">${R.wins.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+    <div class="wk-focus"><div class="k">One thing for next week</div><b>${esc(f.title)}</b><p>${esc(f.why)}</p><p style="color:var(--text-primary)">${esc(f.how)}</p></div>
+    <div class="wk-grid">
+      ${tile(`${N.workouts}/${t.workouts || 3}${arrow(N.workouts, P.workouts)}`, 'workouts' + (N.projects ? ` + ${N.projects} project` : ''))}
+      ${tile(N.sleep == null ? '—' : N.sleep + ' h' + arrow(N.sleep, P.sleep), 'avg sleep')}
+      ${tile(N.protein == null ? '—' : N.protein + ' g' + arrow(N.protein, P.protein), 'protein / day')}
+      ${tile(R.change == null ? '—' : (R.change > 0 ? '+' : '') + R.change + ' lb', 'weight vs week before')}
+      ${tile(N.sportN ? N.sportMin + ' min' : '—', 'soccer & cardio')}
+      ${tile(N.steps == null ? '—' : N.steps.toLocaleString(), 'avg steps')}
+    </div>
+    <div class="muted" style="font-size:12px;margin-top:8px">${N.logged} of 7 days logged. A new review appears every Sunday.</div>`;
 }
 // ---------- Readiness: how hard to train today, from this morning's sleep, energy and resting heart rate (see Ready.html) ----------
 let RD = null;   // today's reading, used by the Workout tab and the guided player
