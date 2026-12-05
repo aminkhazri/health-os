@@ -645,7 +645,7 @@
   <div class="s-cue" id="sCue"></div>
   <div class="s-btns">
     <button class="btn2" id="sPause" onclick="strPause()">Pause</button>
-    <button class="btn2" onclick="strSkip()">Skip</button><button class="btn2" onclick="stopStretch(false)">Finish</button>
+    <button class="btn2" onclick="strRestart()">↺ Restart</button><button class="btn2" onclick="strSkip()">Skip</button><button class="btn2" onclick="stopStretch(false)">Finish</button>
   </div>
 </div>
 <div class="vid" id="vid" hidden>
@@ -959,10 +959,36 @@ function renderStretch() {
   wireDeck($('rtMain')); wireDeck($('rtProj'));
   if ($('pFlex')) { $('pFlex').textContent = f7 ? (f7 / 7).toFixed(1) + ' min' : '—'; $('pFlexS').textContent = 'avg a day · goal ' + fg; }
 }
-let sQ = [], sI = 0, sLeft = 0, sPrep = 0, sDone = 0, sTotal = 0, sTick = null, sPaused = false, actx = null, wakeL = null;
-function keepAwake(on) {   // ask the phone not to dim the screen mid-routine (ignored where unsupported)
-  try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { wakeL = l; }, () => {}); else if (wakeL) { wakeL.release(); wakeL = null; } } catch (e) {}
+let sQ = [], sI = 0, sLeft = 0, sPrep = 0, sDone = 0, sTotal = 0, sTick = null, sPaused = false, actx = null;
+// ---------- Keep the screen on while the app is open ----------
+// Two ways, because phones differ:
+//  1. the standard "wake lock" request (Android, desktop, recent iPhones)
+//  2. a tiny silent video playing on a loop, out of sight: a phone does not lock while a video plays. This is what works on iPhone,
+//     where the wake lock is usually refused because the app runs inside Google's frame.
+// Phones only allow either to start from a tap, so every tap checks they are still running (they stop when you leave the app).
+// (the slashes in the video's text are stored as ~ and put back when it is used: Apps Script can break a line at a double slash)
+const WAKE_MP4 = 'data:video/mp4;base64,' + 'AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAYObW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAC7gAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAnd0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAC7gAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAu4AAAAAAABAAAAAAHvbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAwABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABmm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAVpzdGJsAAAAtnN0c2QAAAAAAAAAAQAAAKZhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP~~AAAALGF2Y0MBQsAe~+EAFWdCwB7aewEQAAADABAAAAMAQPFi6gEABGjOD8gAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAAHKgAAByoAAAAYc3R0cwAAAAAAAAABAAAABgAAIAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAAAQAAAAEAAAAsc3RzegAAAAAAAAAAAAAABgAAAoMAAAAJAAAACQAAAAkAAAAJAAAACQAAAChzdGNvAAAAAAAAAAYAAAZTAAAI5gAACP8AAAkYAAAJMQAACUoAAALBdHJhawAAAFx0a2hkAAAAAwAAAAAAAAAAAAAAAgAAAAAAAAu4AAAAAAAAAAAAAAABAQAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAJGVkdHMAAAAcZWxzdAAAAAAAAAABAAALuAAABAAAAQAAAAACOW1kaWEAAAAgbWRoZAAAAAAAAAAAAAAAAAAAH0AAAGHAVcQAAAAAAC1oZGxyAAAAAAAAAABzb3VuAAAAAAAAAAAAAAAAU291bmRIYW5kbGVyAAAAAeRtaW5mAAAAEHNtaGQAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAahzdGJsAAAAfnN0c2QAAAAAAAAAAQAAAG5tcDRhAAAAAAAAAAEAAAAAAAAAAAABABAAAAAAH0AAAAAAADZlc2RzAAAAAAOAgIAlAAIABICAgBdAFQAAAAAAH0AAAAErBYCAgAUViFblAAaAgIABAgAAABRidHJ0AAAAAAAAH0AAAAErAAAAIHN0dHMAAAAAAAAAAgAAABgAAAQAAAAAAQAAAcAAAAAoc3RzYwAAAAAAAAACAAAAAQAAAAEAAAABAAAAAgAAAAQAAAABAAAAeHN0c3oAAAAAAAAAAAAAABkAAAAVAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAALHN0Y28AAAAAAAAABwAABj4AAAjWAAAI7wAACQgAAAkhAAAJOgAACVMAAAAac2dwZAEAAAByb2xsAAAAAgAAAAH~~wAAABxzYmdwAAAAAHJvbGwAAAABAAAAGQAAAAEAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjYwLjE2LjEwMAAAAAhmcmVlAAADLW1kYXTeAgBMYXZjNjAuMzEuMTAyAAIwQA4AAAJtBgX~~2ncRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY0IHIzMTA4IDMxZTE5ZjkgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDIzIC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MCByZWY9MSBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgxOjB4MSBtZT1oZXggc3VibWU9MiBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0wIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MCA4eDhkY3Q9MCBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0wIHRocmVhZHM9MSBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAgbnI9MCBkZWNpbWF0ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTAgd2VpZ2h0cD0wIGtleWludD0yNTAga2V5aW50X21pbj0yIHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9MTAgcmM9Y3JmIG1idHJlZT0xIGNyZj0yMy4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4wMACAAAAADmWIhAV~~~8PRQABQt+AARggBwEYIAcBGCAHARggBwAAAAVBmiAV9QEYIAcBGCAHARggBwEYIAcAAAAFQZpAFPUBGCAHARggBwEYIAcBGCAHAAAABUGaYBT1ARggBwEYIAcBGCAHARggBwAAAAVBmoAU9QEYIAcBGCAHARggBwEYIAcAAAAFQZqgEvUBGCAHARggBwEYIAcBGCAH'.replace(/~/g, '/');
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let wakeL = null, wakeV = null;
+function wakeVideo() {
+  if (!wakeV) {
+    wakeV = document.createElement('video'); wakeV.src = WAKE_MP4; wakeV.muted = true; wakeV.loop = true;
+    ['playsinline', 'webkit-playsinline', 'muted'].forEach(a => wakeV.setAttribute(a, '')); wakeV.setAttribute('aria-hidden', 'true');
+    wakeV.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';
+    document.body.appendChild(wakeV);
+  }
+  if (wakeV.paused) { const p = wakeV.play(); if (p && p.catch) p.catch(() => {}); }
 }
+function stayAwake() {
+  if (document.visibilityState !== 'visible') return;
+  if (IOS || !navigator.wakeLock) wakeVideo();
+  if (navigator.wakeLock && !wakeL) {
+    try { navigator.wakeLock.request('screen').then(l => { wakeL = l; l.addEventListener('release', () => { wakeL = null; }); }, () => wakeVideo()); } catch (e) { wakeVideo(); }
+  }
+}
+function keepAwake(on) { if (on) stayAwake(); }   // routines used to switch it on and off; now it stays on as long as the app is open
+['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, stayAwake, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') stayAwake(); });
 // A short tone. delay (seconds) lets two tones be queued as a two-note signal.
 function tone(freq, dur, delay) {
   try {
@@ -1012,6 +1038,8 @@ function tickStretch() {
   paintStretch();
 }
 function strPause() { sPaused = !sPaused; $('sPause').textContent = sPaused ? 'Resume' : 'Pause'; }
+/** Start the current stretch again: back to "get into position", and the seconds already held come off the total. */
+function strRestart() { if (sPrep === 0) sDone = Math.max(0, sDone - (sQ[sI][1] - sLeft)); tone(520, 0.12); stepStretch(); }
 function strSkip() { sI++; if (sI >= sQ.length) return stopStretch(false); stepStretch(); }
 function stopStretch(done) {
   clearInterval(sTick); $('str').hidden = true; keepAwake(false); $('sFig').innerHTML = ''; $('sFig').hidden = true;
@@ -1066,7 +1094,7 @@ function guideReset(plan) {
 }
 function guideWhere() { return (G.sets > 1 ? `Set ${G.set} of ${G.sets}` : '') + (G.sides > 1 ? `${G.sets > 1 ? ' · ' : ''}side ${G.side} of ${G.sides}` : ''); }
 function guidePaint() {
-  const stop = '<button class="btn2" style="flex:0 0 auto" onclick="guideReset(G)">Stop</button>', where = guideWhere();
+  const stop = '<button class="btn2" style="flex:0 0 auto" onclick="guideRestart()" aria-label="Restart timer">↺</button><button class="btn2" style="flex:0 0 auto" onclick="guideReset(G)">Stop</button>', where = guideWhere();
   let n = G.n, cls = '', title = '', sub = where, btn = stop;
   if (G.phase === 'prep') { cls = 'prep'; title = G.side > 1 ? 'Switch sides' : 'Get into position'; }
   else if (G.phase === 'rest') { cls = 'rest'; title = 'Rest'; sub = `Next: set ${G.set + 1} of ${G.sets}`; btn = '<button class="btn2" style="flex:0 0 auto" onclick="guideNextSet()">Skip rest</button>' + stop; }
@@ -1086,7 +1114,7 @@ function guidePrep() {
       tone(520, 0.25); G.phase = 'work'; G.rep = 1; G.n = G.hold || 0;
       if (!G.hold) { repClock(true); clearInterval(gTick); }   // reps are counted by the rep clock, holds by this one-second tick
     } else if (G.phase === 'work' && G.hold) { if (G.n >= 1 && G.n <= 3) tone(700, 0.12); if (G.n <= 0) return guideEndWork(); }
-    else if (G.phase === 'rest') { if (G.n >= 1 && G.n <= 3) tone(700, 0.12); if (G.n <= 0) return guideNextSet(); }
+    else if (G.phase === 'rest') { if (G.n >= 1 && G.n <= 3) tone(700, 0.12); if (G.n <= 0) return guideReady(); }
     guidePaint();
   }, 1000);
 }
@@ -1101,15 +1129,22 @@ function guideRep(n) {
 function guideEndWork() {
   clearInterval(gTick); repClock(false);
   if (G.side < G.sides) { G.side++; tone(660, 0.15); tone(660, 0.15, 0.25); return guidePrep(); }
-  if (G.set < G.sets && G.rest) {
-    tone(784, 0.2); tone(988, 0.3, 0.2);
-    G.phase = 'rest'; G.n = G.rest; G.side = 1; guidePaint(); const keep = G;
-    clearInterval(gTick); gTick = setInterval(() => { if (G !== keep) return clearInterval(gTick); G.n--; if (G.n >= 1 && G.n <= 3) tone(700, 0.12); if (G.n <= 0) return guideNextSet(); guidePaint(); }, 1000);
-    return;
-  }
+  if (G.set < G.sets && G.rest) { tone(784, 0.2); tone(988, 0.3, 0.2); return guideRest(); }
   tone(784, 0.2); tone(988, 0.2, 0.2); tone(1175, 0.5, 0.4); keepAwake(false); G.phase = 'done';
   $('vTimer').innerHTML = `<div class="l" style="flex:1"><b style="color:var(--good)">${G.sets > 1 ? 'All ' + G.sets + ' sets done ✓' : 'Done ✓'}</b>${G.rest ? 'Close this and log what you did.' : 'Ease out of it slowly.'}</div><button class="btn2" style="flex:0 0 auto" onclick="guideStart()">Again</button>`;
 }
+function guideRest() {
+  clearInterval(gTick); repClock(false); G.phase = 'rest'; G.n = G.rest; G.side = 1; guidePaint(); const keep = G;
+  gTick = setInterval(() => { if (G !== keep) return clearInterval(gTick); G.n--; if (G.n >= 1 && G.n <= 3) tone(700, 0.12); if (G.n <= 0) return guideReady(); guidePaint(); }, 1000);
+}
+/** Rest is over: the next set waits for your tap, so you have time to get set up. */
+function guideReady() {
+  clearInterval(gTick); repClock(false); G.phase = 'ready'; tone(520, 0.3); if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+  $('vTimer').innerHTML = `<div class="n">✓</div><div class="l"><b>Rest done</b>Next: set ${G.set + 1} of ${G.sets}. Start when you're set up.</div>` +
+    '<button class="btn2" style="flex:0 0 auto" onclick="guideRest()" aria-label="Rest again">↺</button><button class="btn2" style="flex:0 0 auto" onclick="guideNextSet()">▶ Start</button>';
+}
+/** Start the timer you're in over: the get-ready countdown, the set itself (from get-ready), or the rest. */
+function guideRestart() { if (!G) return; tone(520, 0.12); if (G.phase === 'rest') return guideRest(); clearInterval(gTick); repClock(false); guidePrep(); }
 function guideNextSet() { clearInterval(gTick); G.set++; G.side = 1; guidePrep(); }
 function closeDemo() { guideReset(null); $('vFrame').innerHTML = ''; $('vid').hidden = true; }
 

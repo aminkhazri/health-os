@@ -180,7 +180,7 @@ function gwLog(w, r) {
   const E = gwCur(); E.done.push({ w: w === '' ? '' : Number(w), r });
   tone(784, 0.15); tone(988, 0.25, 0.15); if (navigator.vibrate) navigator.vibrate([15, 30, 15]);
   gwWrite(E); gwSegs();
-  if (E.done.length >= E.sets) return gwRest(true);
+  if (E.done.length >= E.sets) return gwBetween();
   gwRest(false);
 }
 function gwRest(exerciseDone) {
@@ -196,6 +196,15 @@ function gwRest(exerciseDone) {
     ${exerciseDone ? '<div class="gw-links"><span></span><button onclick="gwMoreSet()">+ One more set</button></div>' : ''}`;
   // When the rest runs out between sets, the next set's screen comes up (it has no timer). After the last set it waits for you instead.
   gwCountdown(secs, 'Rest', '', () => { tone(520, 0.3); if (navigator.vibrate) navigator.vibrate([20, 40, 20]); exerciseDone ? gwReady() : gwAfterRest(false); });
+}
+/** Between exercises: no timer runs. The next exercise's demo plays so you can set up, and nothing moves on until you tap. */
+function gwBetween() {
+  const nextE = GW.list[GW.i + 1]; if (!nextE) return gwFinish();
+  clearInterval(GW.tick); GW.phase = 'between';
+  $('gwMid').innerHTML = (D.videos || {})[nextE.ex] ? `<div class="gw-vid">${clipHTML(nextE.ex)}</div>` : '';
+  $('gwBody').innerHTML = `${gwNextCard(nextE, 'Exercise done · get set up for', true)}
+    <button class="primary gw-go" onclick="gwNextEx()">▶ Start ${esc(nextE.ex)}</button>
+    <div class="gw-row"><button class="btn2" onclick="gwRest(true)">⏱ Rest timer</button><button class="btn2" onclick="gwMoreSet()">+ One more set</button></div>${gwLinks()}`;
 }
 /** Rest is over after an exercise's last set: nothing moves on until you tap. */
 function gwReady() {
