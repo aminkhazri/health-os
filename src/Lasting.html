@@ -1,0 +1,111 @@
+<script>
+/**
+ * "Body that lasts": seven simple tests, repeated every 3 months, that track the qualities that keep
+ * you playing sport into old age: strength, grip, leg power, balance, mobility and aerobic fitness.
+ * Pure functions (no DOM, no Google services), unit-tested in Node (tests/lasting.test.js).
+ *
+ * Levels are rough guides for a man in his 30s, built from common fitness norms (ACSM push-up norms,
+ * Cooper Institute VO2max norms, published balance and sit-to-rise data). They are there to show where
+ * you stand; the real measure is beating your own last result.
+ */
+(function (root) {
+  const LEVELS = ['Needs work', 'Fair', 'Good', 'Great', 'Elite'];
+  const RETEST_DAYS = 91, DUE_SOON = 84;
+
+  // bands: the minimum value for Fair, Good, Great and Elite. For the run, bands apply to the VO2max estimate.
+  const TESTS = [
+    { id: 'pushups', name: 'Push-ups', group: 'Strength', unit: 'reps', bands: [12, 17, 22, 30], max: 150,
+      how: 'One set, as many as you can with good form: body straight, chest to a fist-height from the floor, arms fully straight at the top. Stop when form breaks.',
+      why: 'Upper-body strength and endurance. Men who could do 40+ had far fewer heart problems over 10 years in a large firefighter study.' },
+    { id: 'hang', name: 'Dead hang', group: 'Strength', unit: 's', bands: [30, 60, 90, 120], max: 600,
+      how: 'Hang from a pull-up bar with straight arms, overhand grip, feet off the floor. Time until you let go. No bar? Leave it blank.',
+      why: 'Grip strength is one of the best single predictors of healthy ageing, and it protects shoulders.' },
+    { id: 'chair', name: '30-second sit-to-stand', group: 'Legs', unit: 'reps', bands: [15, 20, 25, 30], max: 80,
+      how: 'Sit on a normal chair, arms crossed on your chest. Count full stands (hips and knees straight) in 30 seconds.',
+      why: 'Leg strength and endurance: the base for running, cutting and getting up off the floor at 80.' },
+    { id: 'jump', name: 'Standing broad jump', group: 'Legs', unit: 'in', bands: [70, 80, 90, 99], max: 150,
+      how: 'Toes behind a line, swing your arms and jump forward with both feet. Measure line to the back of your nearest heel. Best of 3.',
+      why: 'Leg power. Power fades faster than strength with age, and it is what sprinting and jumping in soccer use.' },
+    { id: 'balance', name: 'One-leg balance, eyes closed', group: 'Balance', unit: 's', bands: [5, 10, 20, 30], max: 60,
+      how: 'Stand on one leg, hands on hips, close your eyes. Time until the other foot touches down or you hop (stop at 60). Best of 3 on each leg; enter the weaker leg.',
+      why: 'Balance and ankle control: fewer ankle sprains now and fewer falls later.' },
+    { id: 'sitrise', name: 'Sit-to-rise', group: 'Mobility', unit: '/10', bands: [6, 8, 9, 10], max: 10,
+      how: 'From standing, sit down cross-legged on the floor and stand back up. Start at 10 and take off 1 for each hand, knee, forearm or side of leg you use, and 0.5 for a wobble.',
+      why: 'Mobility, strength and balance in one move. Scores of 8 or more went with longer life in a study of 2,000 adults.' },
+    { id: 'run', name: '1.5-mile run', group: 'Engine', unit: 'min', lower: true, bands: [35, 41, 45, 50], max: 40,
+      how: 'Run 1.5 miles (2.4 km) as fast as you can hold, on a flat route or track, after a 5-minute warm-up. Enter the time like 12:30.',
+      why: 'Aerobic fitness (VO2max) is the strongest single predictor of a long life, and it is what lets you last 90 minutes.' }
+  ];
+  const byId = {}, byName = {};
+  TESTS.forEach(t => { byId[t.id] = t; byName[t.name.toLowerCase()] = t; });
+
+  const daysBetween = (a, b) => Math.round((Date.UTC(+b.slice(0, 4), b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), a.slice(5, 7) - 1, +a.slice(8, 10))) / 86400000);
+  const addDays = (k, n) => new Date(Date.UTC(+k.slice(0, 4), k.slice(5, 7) - 1, +k.slice(8, 10) + n)).toISOString().slice(0, 10);
+
+  /** Estimated VO2max (ml/kg/min) from a 1.5-mile run time in minutes (Cooper's formula). */
+  function vo2FromRun(min) { return min > 0 ? Math.round((3.5 + 483 / min) * 10) / 10 : null; }
+
+  /** Turn what was typed into a number. The run accepts 12:30 or 12.5 (minutes). Returns null if it isn't usable. */
+  function parseResult(test, text) {
+    const t = typeof test === 'string' ? byId[test] : test, s = String(text == null ? '' : text).trim();
+    if (!t || !s) return null;
+    let v;
+    if (t.id === 'run' && /^\d{1,2}:\d{1,2}$/.test(s)) { const [m, sec] = s.split(':').map(Number); if (sec >= 60) return null; v = m + sec / 60; }
+    else v = Number(s.replace(',', '.'));
+    if (!isFinite(v) || v <= 0 || v > t.max) return t.id === 'sitrise' && v === 0 ? 0 : null;
+    if (t.id === 'run' && v < 6) return null;   // faster than a world record pace: a typo
+    return Math.round(v * 100) / 100;
+  }
+
+  /** How a result is shown: the run as m:ss, everything else as a number with its unit. */
+  function fmtResult(test, v) {
+    const t = typeof test === 'string' ? byId[test] : test;
+    if (v == null || !t) return '—';
+    if (t.id === 'run') { const s = Math.round(v * 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+    if (t.id === 'sitrise') return String(v) + '/10';
+    return String(v) + ' ' + t.unit;
+  }
+
+  /** Level 0–4 for a result. */
+  function levelOf(test, v) {
+    const t = typeof test === 'string' ? byId[test] : test;
+    if (!t || v == null) return null;
+    const x = t.id === 'run' ? vo2FromRun(v) : v;
+    let i = 0; t.bands.forEach(b => { if (x >= b) i++; });
+    return { i, label: LEVELS[i] };
+  }
+
+  /**
+   * rows: [[ 'yyyy-mm-dd', test name or id, value ]] in any order.
+   * Returns { last, next, daysLeft, due, sessions, tests: { id: { latest, prev, best, change, better, level, history } }, overall }
+   *   change: latest minus the previous result (for the run, negative = faster)
+   *   better: true when the latest beat the previous one, false when it was worse, null with nothing to compare
+   */
+  function testSummary(rows, todayKey) {
+    const out = {}, dates = new Set();
+    TESTS.forEach(t => { out[t.id] = { latest: null, prev: null, best: null, change: null, better: null, level: null, history: [] }; });
+    (rows || []).forEach(r => {
+      const t = byId[String(r[1])] || byName[String(r[1]).toLowerCase()], v = Number(r[2]);
+      if (!t || !r[0] || r[2] === '' || r[2] == null || !isFinite(v)) return;
+      out[t.id].history.push({ d: String(r[0]).slice(0, 10), v }); dates.add(String(r[0]).slice(0, 10));
+    });
+    let lvSum = 0, lvN = 0;
+    TESTS.forEach(t => {
+      const o = out[t.id], h = o.history.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+      if (!h.length) return;
+      o.latest = h[h.length - 1]; o.prev = h.length > 1 ? h[h.length - 2] : null;
+      o.best = h.reduce((b, x) => (t.lower ? x.v < b.v : x.v > b.v) ? x : b, h[0]);
+      if (o.prev) { o.change = Math.round((o.latest.v - o.prev.v) * 100) / 100; o.better = o.change === 0 ? null : t.lower ? o.change < 0 : o.change > 0; }
+      o.level = levelOf(t, o.latest.v); lvSum += o.level.i; lvN++;
+    });
+    const sorted = [...dates].sort(), last = sorted.length ? sorted[sorted.length - 1] : null;
+    const next = last ? addDays(last, RETEST_DAYS) : null, daysLeft = last ? daysBetween(todayKey, next) : null;
+    return { last, next, daysLeft, due: !last || daysBetween(last, todayKey) >= DUE_SOON, sessions: sorted.length, tests: out,
+      overall: lvN ? { avg: Math.round(lvSum / lvN * 10) / 10, label: LEVELS[Math.round(lvSum / lvN)], n: lvN } : null };
+  }
+
+  root.LASTING_TESTS = TESTS; root.LASTING_LEVELS = LEVELS;
+  root.vo2FromRun = vo2FromRun; root.parseResult = parseResult; root.fmtResult = fmtResult;
+  root.levelOf = levelOf; root.testSummary = testSummary;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>

@@ -11,6 +11,7 @@
 <?!= include('Energy'); ?>
 <?!= include('Coach'); ?>
 <?!= include('Ready'); ?>
+<?!= include('Lasting'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -447,6 +448,19 @@
   .ready-chip b { font-size: 18px; } .ready-go { background: rgba(184,242,62,.16); color: var(--lime); }
   .ready-normal { background: rgba(45,212,191,.14); color: var(--teal); } .ready-easy { background: rgba(255,154,90,.16); color: #ffb36b; }
   .ready-parts { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-muted); } .ready-parts li { margin: 2px 0; }
+  .lt-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .lt-due { font-size: 14px; color: var(--text-secondary); margin: 2px 0 8px; } .lt-due b { color: var(--lime); }
+  .lt-row { border-top: 1px solid var(--border); padding: 10px 0; }
+  .lt-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .lt-name { font-weight: 650; } .lt-grp { font-size: 12px; color: var(--text-muted); margin-left: 6px; }
+  .lt-val { font-family: var(--display); font-weight: 800; font-size: 22px; white-space: nowrap; }
+  .lt-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .lt-lv { padding: 1px 8px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+  .lv0 { background: rgba(242,113,107,.16); color: var(--bad); } .lv1 { background: rgba(240,195,60,.16); color: var(--warn); }
+  .lv2 { background: rgba(45,212,191,.14); color: var(--teal); } .lv3, .lv4 { background: rgba(184,242,62,.16); color: var(--lime); }
+  .lt-up { color: var(--lime); font-weight: 700; } .lt-down { color: #ffb36b; font-weight: 700; }
+  .lt-row details { margin-top: 4px; font-size: 13px; color: var(--text-secondary); } .lt-row summary { color: var(--text-muted); cursor: pointer; }
+  .lt-row input { margin-top: 6px; }
   .ready-flag { margin-top: 8px; font-size: 14px; color: #ffb36b; }
   .ready-mini { margin-top: 12px; font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .coach { display: flex; gap: 6px; align-items: baseline; margin-top: 6px; font-size: 14px; line-height: 1.35; color: var(--text-secondary); }
@@ -597,7 +611,7 @@
     <div id="rtlist"></div>
   </section>
 
-  <section class="tab" id="t-body"><div id="bodyApp"></div></section>
+  <section class="tab" id="t-body"><div id="bodyApp"></div><div class="card" id="lastCard"></div></section>
 
   <section class="tab" id="t-prog">
     <div class="card" id="profCard">
@@ -696,7 +710,7 @@ function n1(v) { return v === null || v === undefined ? '—' : Number(v).toFixe
 function show(t) {
   ['today','work','str','body','prog'].forEach(x => { $('t-' + x).classList.toggle('on', x === t); $('n-' + x).classList.toggle('on', x === t); });
   if (t === 'prog') renderProgress();
-  if (t === 'body') renderBody();
+  if (t === 'body') { renderBody(); renderLasting(); }
   window.scrollTo(0, 0);
   requestAnimationFrame(() => document.querySelectorAll('.tab.on .deck').forEach(deckPaint));
 }
@@ -1254,6 +1268,50 @@ function renderFolds() {
   renderReady();
 }
 
+// ---------- Body that lasts: seven tests every 3 months (see Lasting.html). Results go to the "Body Tests" tab. ----------
+let LT_EDIT = false;
+function renderLasting() {
+  const el = $('lastCard'); if (!el || !D) return;
+  const S = testSummary(D.tests || [], D.today);
+  const due = !S.last ? `<b>Do your first test day</b> to set a baseline. All seven take about 30 minutes; skip any you can't do.`
+    : S.due ? `<b>Test day is due</b> (last one ${fmtDate(S.last)}).` : `Next test day <b>${fmtDate(S.next)}</b>, in ${S.daysLeft} days. Last one ${fmtDate(S.last)}.`;
+  const rows = LASTING_TESTS.map(t => {
+    const o = S.tests[t.id], L = o.latest;
+    const chg = o.better === null || !o.prev ? '' : `<span class="${o.better ? 'lt-up' : 'lt-down'}">${o.better ? '▲' : '▼'} ${t.id === 'run' ? fmtResult(t, Math.abs(o.change)) + (o.change < 0 ? ' faster' : ' slower') : (o.change > 0 ? '+' : '') + o.change + ' ' + t.unit.replace('/10', '')}</span> vs ${fmtDate(o.prev.d, { month: 'short', day: 'numeric' })}`;
+    const vo2 = t.id === 'run' && L ? ` · VO2max about ${vo2FromRun(L.v)}` : '';
+    const best = o.best && o.history.length > 1 && o.best !== L ? ` · best ${fmtResult(t, o.best.v)}` : '';
+    return `<div class="lt-row"><div class="lt-top"><div><span class="lt-name">${esc(t.name)}</span><span class="lt-grp">${t.group}</span></div>
+      <div class="lt-val">${L ? fmtResult(t, L.v) : '<span class="muted" style="font-size:15px">not tested</span>'}</div></div>
+      ${L ? `<div class="lt-meta"><span class="lt-lv lv${o.level.i}">${o.level.label}</span>${chg}${vo2}${best}</div>` : ''}
+      ${LT_EDIT ? `<input type="text" inputmode="${t.id === 'run' ? 'text' : 'decimal'}" data-lt="${t.id}" placeholder="${t.id === 'run' ? 'time, e.g. 12:30' : t.unit === '/10' ? 'score out of 10' : t.unit === 's' ? 'seconds' : t.unit === 'in' ? 'inches' : 'reps'}" aria-label="${esc(t.name)} result">` : ''}
+      <details${LT_EDIT ? ' open' : ''}><summary>How to do it</summary><p style="margin:6px 0 4px">${esc(t.how)}</p><p class="muted" style="margin:0">Why: ${esc(t.why)}</p></details></div>`;
+  }).join('');
+  el.innerHTML = `<div class="lt-head"><h2>🧬 Body that lasts</h2>${S.overall ? `<span class="lt-lv lv${Math.round(S.overall.avg)}">Overall: ${S.overall.label}</span>` : ''}</div>
+    <div class="lt-due">${due}</div>
+    <div class="muted" style="font-size:13px">Seven quick tests of what keeps you playing into old age: strength, grip, leg power, balance, mobility and engine. Retest every 3 months and try to beat yourself; levels are rough guides for men in their 30s.</div>
+    ${LT_EDIT ? `<div class="row" style="margin-top:10px"><div><label class="f" for="ltDate">Test date</label><input id="ltDate" type="date" value="${D.today}"></div></div>
+      <div class="muted" style="font-size:13px;margin-top:6px">Warm up for 5 minutes first (the soccer warm-up on the Stretch tab works). Do the run on a different day if you like; leave anything blank you didn't do.</div>` : ''}
+    ${rows}
+    ${LT_EDIT ? `<button class="primary" id="ltSave" onclick="saveLasting()">Save results</button><button class="btn2" style="width:100%" onclick="LT_EDIT=false;renderLasting()">Cancel</button>`
+      : `<button class="${S.due ? 'primary' : 'btn2'}" style="width:100%" onclick="LT_EDIT=true;renderLasting();$('lastCard').scrollIntoView({behavior:'smooth'})">${S.last ? 'Enter new results' : 'Start test day'}</button>`}`;
+}
+function saveLasting() {
+  const items = [], bad = [];
+  document.querySelectorAll('#lastCard [data-lt]').forEach(i => {
+    if (!i.value.trim()) return;
+    const t = LASTING_TESTS.find(x => x.id === i.dataset.lt), v = parseResult(t, i.value);
+    if (v === null) bad.push(t.name); else items.push({ name: t.name, value: v });
+  });
+  if (bad.length) return toast('Check ' + bad.join(', '));
+  if (!items.length) return toast('Enter at least one result');
+  const date = $('ltDate').value || D.today, before = testSummary(D.tests || [], D.today);
+  $('ltSave').disabled = true; $('ltSave').textContent = 'Saving…';
+  google.script.run.withSuccessHandler(d => {
+    D = d; saveCache(); LT_EDIT = false; renderLasting();
+    const pbs = items.filter(it => { const t = LASTING_TESTS.find(x => x.name === it.name), b = before.tests[t.id].best; return b && (t.lower ? it.value < b.v : it.value > b.v); });
+    toast(pbs.length ? `🏆 New best: ${pbs.map(p => p.name).join(', ')}` : `Saved ${items.length} result${items.length > 1 ? 's' : ''} 🧬`);
+  }).withFailureHandler(e => { $('ltSave').disabled = false; $('ltSave').textContent = 'Save results'; fail(e); }).saveTests({ date, items });
+}
 // ---------- Readiness: how hard to train today, from this morning's sleep, energy and resting heart rate (see Ready.html) ----------
 let RD = null;   // today's reading, used by the Workout tab and the guided player
 function readyNow() {
