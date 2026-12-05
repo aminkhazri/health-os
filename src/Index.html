@@ -556,15 +556,56 @@
   .pc-bar { height: 10px; border-radius: 6px; background: #22402f; margin-top: 6px; overflow: hidden; } .pc-bar i { display: block; height: 100%; background: #f2c14e; border-radius: 6px; transition: width .8s cubic-bezier(.2,.8,.3,1); }
   .pc-today { font-size: 12px; color: #a8c3b7; margin-top: 6px; } .pc-today b { color: #f2c14e; }
   @media (prefers-reduced-motion: reduce) { .tab.on.in-r, .tab.on.in-l, .qsheet, .qs-panel { animation: none; } .ring .fg, .pc-bar i, nav.dock .dock-plus { transition: none; } }
+
+  /* ---------- Header v2: compact player bar + tappable quote ---------- */
+  header.hdr2 { display: block; max-width: 560px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 16px 4px; }
+  .hdr2 .h-top { display: flex; align-items: center; gap: 12px; }
+  .hdr2 .h-av { position: relative; width: 52px; height: 52px; flex: 0 0 auto; padding: 0; border: 0; background: none; color: var(--text-primary); }
+  .hdr2 .h-av svg { position: absolute; inset: 0; width: 52px; height: 52px; transform: rotate(-90deg); }
+  .hdr2 .h-av circle { fill: none; stroke-width: 4; } .hdr2 .h-av .bg { stroke: var(--border); fill: var(--surface-2); }
+  .hdr2 .h-av .fg { stroke: #f2c14e; stroke-linecap: round; stroke-dasharray: 0 200; transition: stroke-dasharray .8s cubic-bezier(.2,.8,.3,1); }
+  .hdr2 .h-av span { position: relative; font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 52px; }
+  .hdr2 .h-av em { position: absolute; right: -4px; bottom: -3px; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border-radius: 10px; background: #f2c14e; color: #13201a;
+    font-style: normal; font-weight: 800; font-size: 11px; line-height: 20px; border: 2px solid var(--bg); }
+  .hdr2 .h-id { flex: 1; min-width: 0; }
+  header.hdr2 .greet { all: unset; display: block; font-size: 13px; font-weight: 600; color: var(--teal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header.hdr2 .h-name { margin: 1px 0 0; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 30px; line-height: 1; text-transform: uppercase; letter-spacing: .01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hdr2 .h-streak { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px; border-radius: 999px; background: rgba(255,154,74,.14); color: #ffb36b; font-weight: 800; font-size: 15px; }
+  .hdr2 .h-streak[hidden] { display: none; }
+  .hdr2 .h-streak svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  header.hdr2 .ovr { width: 48px; height: 48px; border-radius: 14px; flex: 0 0 auto; }
+  header.hdr2 .ovr b { font-size: 22px; } header.hdr2 .ovr i { font-size: 9px; }
+  .hdr2 .h-quote { display: grid; grid-template-columns: 26px 1fr; column-gap: 10px; align-items: start; width: 100%; margin: 14px 0 6px; padding: 12px 14px; text-align: left;
+    border: 1px solid var(--border); border-radius: 16px; background: #141a21; color: var(--text-primary); font: inherit; cursor: pointer; }
+  .hdr2 .q-mark { grid-row: 1 / span 2; font-family: Georgia, 'Times New Roman', serif; font-size: 54px; line-height: .8; color: var(--lime); font-weight: 700; }
+  header.hdr2 .sub[hidden] { display: none; }
+  .hdr2 .q-text { font-size: 15px; line-height: 1.4; font-weight: 500; } .hdr2 .q-text.swap { animation: qSwap .35s ease-out; }
+  .hdr2 .q-more { grid-column: 2; margin-top: 4px; font-size: 11px; color: var(--text-muted); }
+  @keyframes qSwap { from { opacity: 0; transform: translateY(6px); } }
+  @media (prefers-reduced-motion: reduce) { .hdr2 .q-text.swap { animation: none; } .hdr2 .h-av .fg { transition: none; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="greet" id="greet">&nbsp;</div>
-  <button class="ovr" id="ovr" onclick="show('today');setTimeout(()=>{const c=$('pcard');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})},50)" aria-label="Overall rating, open your player card" hidden><b id="ovrN">–</b><i>OVR</i></button>
-  <h1 class="bigdate" id="bigdate">&nbsp;</h1>
-  <p class="quote" id="quote"></p>
-  <div class="sub" id="hdr">Loading…</div>
+<header class="hdr2">
+  <div class="h-top">
+    <button class="h-av" id="hAv" onclick="goCard()" aria-label="Your level, open your player card">
+      <svg viewBox="0 0 52 52" aria-hidden="true"><circle class="bg" cx="26" cy="26" r="23"/><circle class="fg" id="hAvRing" cx="26" cy="26" r="23"/></svg>
+      <span id="hAvI">·</span><em id="hLvl" hidden></em>
+    </button>
+    <div class="h-id">
+      <div class="greet"><span id="greet">&nbsp;</span> · <span id="bigdate"></span></div>
+      <h1 class="h-name" id="hName">&nbsp;</h1>
+    </div>
+    <span class="h-streak" id="hStreak" hidden></span>
+    <button class="ovr" id="ovr" onclick="goCard()" aria-label="Overall rating, open your player card" hidden><b id="ovrN">–</b><i>OVR</i></button>
+  </div>
+  <button class="h-quote" id="quoteBtn" onclick="nextQuote()" aria-label="Quote of the day. Tap for another">
+    <span class="q-mark" aria-hidden="true">&ldquo;</span>
+    <span class="q-text" id="quote"></span>
+    <span class="q-more">Tap for another</span>
+  </button>
+  <div class="sub" id="hdr" hidden></div>
 </header>
 <main>
   <div id="loading">Loading your data…</div>
@@ -833,6 +874,7 @@ function render() {
   $('loading').style.display = 'none';
   if (!document.querySelector('.tab.on')) $('t-today').classList.add('on');
   $('hdr').innerHTML = (D.targets.phase ? `<span>${D.targets.phase}</span>` : '') + streakBadge();
+  const sn = streakDays(); $('hStreak').hidden = !sn; $('hStreak').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5"/></svg>${sn}`; $('hStreak').setAttribute('aria-label', sn + '-day streak');
   renderHeader();
   renderToday(); renderWorkout(); renderStretch(); renderOvr(); renderChores(); renderHome();
   if ($('t-prog').classList.contains('on')) renderProgress();
@@ -840,11 +882,12 @@ function render() {
 }
 
 // Consecutive days with something logged, counting back from today (or yesterday if today is still empty).
-function streakBadge() {
+function streakDays() {
   const days = new Set(D.series.map(x => x.d)); let k = days.has(D.today) ? D.today : addDays(D.today, -1), n = 0;
   while (days.has(k)) { n++; k = addDays(k, -1); }
-  return n ? `<span class="streak">🔥 ${n}-day streak</span>` : '';
+  return n;
 }
+function streakBadge() { const n = streakDays(); return n ? `<span class="streak">🔥 ${n}-day streak</span>` : ''; }
 
 // ---------- 7-day scores (OVR badge) and today's progress (radar) ----------
 // Each score = your average on the days you logged that thing, as a share of its target (capped at 100).
@@ -1545,6 +1588,8 @@ function renderHome() {
       <div class="pc-xp"><div class="l">LEVEL ${X.level}<span>${X.into.toLocaleString()} / ${X.span.toLocaleString()} XP</span></div><div class="pc-bar"><i style="width:${pct}%"></i></div>
         <div class="pc-today"><b>+${X.today} XP today</b> · ${today}</div></div></div>`;
   levelCheck(X);
+  const r = 2 * Math.PI * 23; $('hAvRing').style.strokeDasharray = `${(r * X.into / X.span).toFixed(1)} ${r.toFixed(1)}`;
+  $('hLvl').hidden = false; $('hLvl').textContent = X.level;
 }
 function levelCheck(X) {
   let saved = null; try { saved = JSON.parse(localStorage.getItem('healthos-level')); } catch (e) {}
@@ -1990,15 +2035,23 @@ const QUOTES = [
   "One percent better than yesterday is enough.",
   "You've done hard things before. This is one more.",
 ];
-let shownDay = null;
+let shownDay = null, QI = 0;
+function nextQuote() {
+  const q = $('quote'); QI = (QI + 1) % QUOTES.length;
+  q.classList.remove('swap'); void q.offsetWidth; q.classList.add('swap'); q.textContent = QUOTES[QI];
+}
+function goCard() { show('today'); setTimeout(() => { const c = $('pcard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50); }
 function renderHeader() {
   const now = new Date(), h = now.getHours();
   const hi = h < 4 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   const name = D && D.name ? D.name : '';
-  $('greet').textContent = hi + (name ? ', ' + name : '');
-  $('bigdate').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  $('greet').textContent = hi;
+  $('hName').textContent = name || 'Health OS';
+  $('hAvI').textContent = (name || 'H').slice(0, 1).toUpperCase();
+  $('bigdate').textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const dayNum = Math.floor((now - now.getTimezoneOffset() * 60000) / 86400000);
-  $('quote').textContent = '“' + QUOTES[dayNum % QUOTES.length] + '”';
+  if (shownDay !== now.toDateString()) QI = dayNum % QUOTES.length;   // a new day starts on that day's quote
+  $('quote').textContent = QUOTES[QI];
   shownDay = now.toDateString();
 }
 renderHeader();
