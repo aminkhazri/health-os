@@ -1,0 +1,52 @@
+<script>
+/**
+ * Protein help: how you're pacing toward the day's protein goal, and foods from your own library to close the gap.
+ * Pure functions (no DOM, no Google services), unit-tested in Node (tests/protein.test.js).
+ *
+ * Pace: the goal spread evenly from 8 am to 8 pm (protein in 3–4 meals builds more muscle than one big dose).
+ * Behind = more than 15 g under where you'd be by now.
+ * Picks: foods and drinks from your library with at least 10 g protein (shakes count), the ones you eat most first, as single foods or pairs
+ * that land close to what's left, without overshooting by more than 15 g.
+ */
+(function (root) {
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  /** eaten, goal in grams; hour as a decimal (14.5 = 2:30 pm). Returns { left, expected, status: 'done' | 'ahead' | 'on' | 'behind', pct } */
+  function proteinPace(eaten, goal, hour) {
+    const e = Math.max(0, eaten || 0), g = goal || 150, expected = Math.round(g * clamp((hour - 8) / 12, 0, 1));
+    const left = Math.max(0, Math.round(g - e));
+    const status = e >= g ? 'done' : e >= expected + 10 ? 'ahead' : e >= expected - 15 ? 'on' : 'behind';
+    return { left, expected, status, pct: Math.min(100, Math.round(e / g * 100)) };
+  }
+
+  /**
+   * library: [{ name, p, kcal, cat }], frequent: [names], left: grams still needed.
+   * Returns up to n suggestions: [{ foods: [name], p, kcal }], closest to what's left first.
+   */
+  function proteinPicks(library, frequent, left, n) {
+    if (!(left > 5)) return [];
+    const freq = frequent || [];
+    const rank = f => (freq.indexOf(f.name) >= 0 ? 100 - freq.indexOf(f.name) : 0) + f.p;
+    const pool = (library || []).filter(f => f.p >= 10).sort((a, b) => rank(b) - rank(a)).slice(0, 12);
+    const opts = [];
+    pool.forEach(f => opts.push({ foods: [f.name], p: f.p, kcal: f.kcal || 0, r: rank(f) }));
+    for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++)
+      opts.push({ foods: [pool[i].name, pool[j].name], p: pool[i].p + pool[j].p, kcal: (pool[i].kcal || 0) + (pool[j].kcal || 0), r: rank(pool[i]) + rank(pool[j]) - 40 });
+    const fit = o => Math.abs(left - o.p) + (o.p > left + 15 ? 40 : 0) - o.r / 20;
+    const seen = new Set(), out = [];
+    opts.sort((a, b) => fit(a) - fit(b)).forEach(o => {
+      if (out.length >= (n || 3) || o.foods.some(x => seen.has(x))) return;   // each food appears once across the suggestions
+      o.foods.forEach(x => seen.add(x)); out.push({ foods: o.foods, p: Math.round(o.p), kcal: Math.round(o.kcal) });
+    });
+    return out;
+  }
+
+  /** The library's highest-protein foods for quick add, frequent ones first. */
+  function proteinFirst(library, frequent, n) {
+    const freq = frequent || [];
+    return (library || []).filter(f => f.p >= 15).sort((a, b) => ((freq.includes(b.name) ? 30 : 0) + b.p) - ((freq.includes(a.name) ? 30 : 0) + a.p)).slice(0, n || 4);
+  }
+
+  root.proteinPace = proteinPace; root.proteinPicks = proteinPicks; root.proteinFirst = proteinFirst;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>

@@ -18,6 +18,7 @@
 <?!= include('Career'); ?>
 <?!= include('Cooldown'); ?>
 <?!= include('Busy'); ?>
+<?!= include('Protein'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -665,6 +666,18 @@
   .busy-pick { margin: -4px 0 12px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: #141a21; }
   .busy-card .busy-pick { margin: 10px 0 0; }
   .bp-chips { display: flex; gap: 6px; margin: 10px 0 4px; } .bp-chips .chip { flex: 1; padding: 9px 4px; font-size: 13px; } .bp-chips .chip::before { content: none; }
+  .pstrip { border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; background: #141a21; }
+  .pstrip.behind { border-color: rgba(255,154,74,.5); } .pstrip.done { border-color: rgba(184,242,62,.5); }
+  .ps-h { display: flex; justify-content: space-between; align-items: baseline; } .ps-h b { font-size: 15px; } .ps-h span { font-size: 13px; color: var(--text-secondary); }
+  .ps-bar { position: relative; height: 10px; border-radius: 6px; background: var(--border); margin: 8px 0 6px; }
+  .ps-bar i { display: block; height: 100%; border-radius: 6px; background: var(--lime); transition: width .9s cubic-bezier(.2,.8,.3,1); }
+  .ps-bar em { position: absolute; top: -4px; width: 3px; height: 18px; margin-left: -1px; border-radius: 2px; background: #ff9a4a; }
+  .ps-msg { font-size: 12px; color: var(--text-secondary); } .pstrip.behind .ps-msg { color: #ffb36b; }
+  .pp-row { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } .pp-row:empty { display: none; }
+  .pp-l { font-size: 12px; color: var(--text-muted); }
+  .pp { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(184,242,62,.35); background: rgba(184,242,62,.07); color: var(--text-primary); font: inherit; font-size: 14px; text-align: left; }
+  .pp b { color: var(--lime); white-space: nowrap; } .pp:active { transform: scale(.98); }
+  .sugg button.pf { border-color: rgba(184,242,62,.35); } .sugg button.pf b { color: var(--lime); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -721,6 +734,7 @@
       <h2 class="fold-h"><button class="fold-head" type="button" aria-expanded="false" aria-controls="fb-food" onclick="toggleFold('food')"><span class="fold-t">Food & drinks</span><span class="fold-sum" id="sum-food"></span><i class="fold-chev" aria-hidden="true"></i></button></h2>
       <div class="fold-body" id="fb-food"><div class="fold-inner">
       <div class="plate" id="plate"></div>
+      <div class="pp-row" id="platePicks"></div>
       <form class="qa" onsubmit="event.preventDefault();quickAdd()">
         <input id="qa" autocomplete="off" placeholder="What did you have? e.g. 2 eggs and coffee" oninput="renderSuggest()">
         <button type="submit">Add</button>
@@ -1719,6 +1733,34 @@ function busyEnd(btn) {
   btn.disabled = true;
   google.script.run.withSuccessHandler(d => { D = d; saveCache(); render(); toast('Back to the full plan 👋'); }).withFailureHandler(fail).setBusy('', curDate);
 }
+// ---------- Protein help: pace toward the goal and picks from your own library (see Protein.html) ----------
+let PICKS = [];
+function proteinNow() {
+  const T = D.food.totals, G = D.food.targets, n = new Date();
+  return proteinPace(T.p, G.protein || 150, n.getHours() + n.getMinutes() / 60);
+}
+function proteinPickHTML(n) {
+  if (!D.food) return '';
+  const P = proteinNow(); if (P.status === 'done' || P.status === 'ahead') return '';
+  PICKS = proteinPicks(D.food.library, D.food.frequent, P.left, n || 2);
+  if (!PICKS.length) return '';
+  return `<div class="pp-l">Close the gap (${P.left} g left)</div>` + PICKS.map((k, i) => `<button class="pp" onclick="logPick(${i})"><span>＋ ${esc(k.foods.map(x => x.replace(/\s*\(.*\)$/, '').replace(/,.*$/, '')).join(' + '))}</span><b>${k.p} g</b></button>`).join('');
+}
+function logPick(i) {
+  const k = PICKS[i]; if (!k) return;
+  const items = k.foods.map(nm => D.food.library.find(f => f.name === nm)).filter(Boolean).map(f => itemFor(f, 1));
+  if (!items.length) return;
+  sendItems(items, `Added ${k.foods.map(x => x.replace(/,.*$/, '')).join(' + ')}: +${k.p} g protein 💪`);
+}
+function proteinStrip() {
+  if (!D.food || curDate !== D.today) return '';
+  const T = D.food.totals, g = D.food.targets.protein || 150, P = proteinNow();
+  const msg = { done: `Goal hit: ${Math.round(T.p)} g ✓`, ahead: 'Ahead of pace 💪', on: 'On pace', behind: `Behind pace: by now you'd be near ${P.expected} g` }[P.status];
+  const exp = Math.min(100, Math.round(P.expected / g * 100));
+  return `<div class="pstrip ${P.status}"><div class="ps-h"><b>💪 Protein</b><span>${Math.round(T.p)} / ${g} g${P.status === 'done' ? '' : ` · ${P.left} g left`}</span></div>
+    <div class="ps-bar"><i style="width:${P.pct}%"></i>${P.status !== 'done' && exp > 0 ? `<em style="left:${exp}%" title="where you'd be by now"></em>` : ''}</div>
+    <div class="ps-msg">${msg}</div>${P.status === 'behind' || (P.status === 'on' && new Date().getHours() >= 15) ? `<div class="pp-row">${proteinPickHTML(2)}</div>` : ''}</div>`;
+}
 // ---------- Home hub: rings, up next, player card (Career.html) and quick log ----------
 let PC_SEL = null;
 function careerNow() {
@@ -1764,7 +1806,7 @@ function renderHome() {
   const tip = sel.k === card.weakest.k && !PC_SEL ? `Weakest stat: <b>${sel.name}</b>. ${esc(sel.how)}` : `<b>${sel.name} ${sel.v}</b>. ${esc(sel.how)}${sel.tested ? '' : ' Do test day to unlock your real rating.'}`;
   const pct = Math.round(X.into / X.span * 100);
   const today = X.todayItems.length ? X.todayItems.map(([w, p]) => `${esc(w)} +${p}`).join(' · ') : 'Log anything today to earn XP';
-  el.innerHTML = `${busyHTML(BS)}<div class="rings">${rings}</div>${up}${BS.active || BS.returning ? '' : `<button class="busy-link" onclick="BUSY_PICK=!BUSY_PICK;renderHome()">${BUSY_PICK ? 'Close' : '⚡ Busy week coming? Switch to the minimum plan'}</button>${BUSY_PICK ? busyPicker() : ''}`}
+  el.innerHTML = `${busyHTML(BS)}<div class="rings">${rings}</div>${proteinStrip()}${up}${BS.active || BS.returning ? '' : `<button class="busy-link" onclick="BUSY_PICK=!BUSY_PICK;renderHome()">${BUSY_PICK ? 'Close' : '⚡ Busy week coming? Switch to the minimum plan'}</button>${BUSY_PICK ? busyPicker() : ''}`}
     <div class="pcard" id="pcard"><div class="pc-top">
       <div class="pc-ovr"><b>${card.ovr}</b><span>OVR</span><em>CM</em></div>
       <div class="pc-main"><div class="pc-name">${esc(D.name || 'Player')}</div><div class="pc-sub">Season ${X.season.n} · week ${X.season.week} of 12${card.untested ? ` · ${card.untested} stats need a test` : ''}</div>
@@ -1985,7 +2027,11 @@ function renderFood() {
 function renderSuggest() {
   const q = $('qa').value.trim().toLowerCase(), L = D.food.library;
   let names;
-  if (!q) names = D.food.frequent.length ? D.food.frequent : ['Salmon, egg, spinach & cheese wrap', 'Greek yogurt, plain whole-milk', 'Banana', 'Mixed nuts'];
+  if (!q) { const fr = (D.food.frequent.length ? D.food.frequent : ['Salmon, egg, spinach & cheese wrap', 'Greek yogurt, plain whole-milk', 'Banana', 'Mixed nuts']).slice(0, 4);
+    const pf = proteinFirst(L, D.food.frequent, 4).map(f => f.name).filter(n => !fr.includes(n)).slice(0, 3);
+    $('sugg').innerHTML = fr.map(n => `<button onclick="quickItem(${JSON.stringify(n).replace(/"/g, '&quot;')})">${esc(n.replace(/\s*\(.*\)$/, ''))}</button>`).join('')
+      + pf.map(n => { const f = L.find(x => x.name === n); return `<button class="pf" onclick="quickItem(${JSON.stringify(n).replace(/"/g, '&quot;')})">💪 ${esc(n.replace(/\s*\(.*\)$/, ''))} <b>${Math.round(f.p)} g</b></button>`; }).join('');
+    return; }
   else names = L.filter(f => (f.name + ',' + f.kw).toLowerCase().includes(q)).slice(0, 5).map(f => f.name);
   $('sugg').innerHTML = names.map(n => `<button onclick="quickItem(${JSON.stringify(n).replace(/"/g, '&quot;')})">${esc(n.replace(/\s*\(.*\)$/, ''))}</button>`).join('');
 }
@@ -1999,6 +2045,8 @@ function renderPlate() {
       ${macro('Protein', T.p, ` / ${G.protein || 150} g`, pp, 'var(--lime)')}
       ${macro('Carbs', T.c, ' g', Math.min(100, T.c / 3), '#ff9a4a')}
       ${macro('Fat', T.f, ' g', Math.min(100, T.f / 0.9), 'var(--teal)')}</div>`;
+  const picks = curDate === D.today ? proteinPickHTML(2) : '';
+  const row = $('platePicks'); if (row) row.innerHTML = picks;
 }
 function renderList() {
   const E = D.food.entries, cur = curMeal();
