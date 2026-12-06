@@ -694,6 +694,36 @@
   .tb.on .tb-i { filter: none; opacity: 1; } .tb.bronze .tb-i { border-color: #cd7f32; box-shadow: 0 0 12px rgba(205,127,50,.35); }
   .tb.silver .tb-i { border-color: #c9d1d9; box-shadow: 0 0 12px rgba(201,209,217,.35); } .tb.gold .tb-i { border-color: #f2c14e; box-shadow: 0 0 14px rgba(242,193,78,.5); }
   .tb.on { background: #1d2530; }
+  /* ---------- Morning, Objectives and Weekly quest: restyled ---------- */
+  .mtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mt { border: 1px solid var(--border); border-radius: 16px; background: #141a21; padding: 10px 12px; }
+  .mt.wide { grid-column: 1 / -1; }
+  .mt-l { display: block; font-size: 12px; font-weight: 700; color: var(--text-secondary); margin: 0; }
+  .mt-v { display: flex; align-items: baseline; gap: 4px; margin-top: 2px; }
+  .mt-v input { flex: 1; min-width: 0; width: 100%; padding: 2px 0; border: 0; background: transparent; box-shadow: none; color: var(--text-primary);
+    font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1.1; outline: none; }
+  .mt-v input::placeholder { color: #3b4552; } .mt-v em { font-style: normal; font-size: 13px; color: var(--text-muted); }
+  .mt:focus-within { border-color: var(--lime); }
+  .mt.wide .mt-v { align-items: center; } .mt.wide .mt-v input { text-align: center; }
+  .mt-pm { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 12px; border: 1px solid var(--border); background: #1f2630; color: var(--text-primary); font: inherit; font-size: 22px; font-weight: 700; }
+  #energy { gap: 6px; } #energy button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; }
+  #energy button span { font-size: 24px; line-height: 1; filter: grayscale(.7); opacity: .7; transition: transform .2s; }
+  #energy button small { font-size: 10px; font-weight: 700; }
+  #energy button.on span { filter: none; opacity: 1; transform: scale(1.15); }
+  .obj-top { display: flex; align-items: center; gap: 10px; margin: -2px 0 10px; } .obj-top span { font-weight: 800; font-size: 14px; }
+  .obj-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; } .obj-bar i { display: block; height: 100%; width: 0; background: var(--lime); border-radius: 4px; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+  .obj-grid { display: flex; flex-direction: column; gap: 8px; }
+  .obj4, .obj2 { display: grid; gap: 8px; margin: 0; } .obj4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .obj2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .obj-grid .chip { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 70px; padding: 6px 2px;
+    border-radius: 14px; background: #141a21; border: 1px solid var(--border); color: var(--text-secondary); font-size: 12px; font-weight: 700; box-shadow: none; }
+  .obj-grid .chip i { font-style: normal; font-size: 22px; filter: grayscale(.8); opacity: .65; }
+  .obj-grid .chip.on { background: rgba(184,242,62,.12); border-color: var(--lime); color: var(--lime); }
+  .obj-grid .chip.on i { filter: none; opacity: 1; }
+  .obj-grid .chip.on::before { content: '✓'; position: absolute; top: 5px; right: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--lime); color: #0e1217; font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .q-add[hidden] { display: none; }
+  .q-row { border: 1px solid var(--border); border-radius: 14px; background: #141a21; padding: 10px 12px; margin-top: 8px; }
+  .q-row .check { width: 30px; height: 30px; border-radius: 50%; }
+  .q-row.done { border-color: rgba(184,242,62,.35); }
 </style>
 </head>
 <body>
@@ -733,12 +763,12 @@
     <div class="card fold" data-fold="morning">
       <h2 class="fold-h"><button class="fold-head" type="button" aria-expanded="false" aria-controls="fb-morning" onclick="toggleFold('morning')"><span class="fold-t">Morning</span><span class="fold-sum" id="sum-morning"></span><i class="fold-chev" aria-hidden="true"></i></button></h2>
       <div class="fold-body" id="fb-morning"><div class="fold-inner">
-      <div class="row">
-        <div><label class="f" for="w">Weight (lb)</label><input id="w" type="number" inputmode="decimal" step="0.1" placeholder="e.g. 160.4"></div>
-        <div><label class="f" for="s">Sleep (hrs)</label><input id="s" type="number" inputmode="decimal" step="0.25" placeholder="6"></div>
-        <div><label class="f" for="hr">Resting HR ❤️</label><input id="hr" type="number" inputmode="numeric" step="1" min="30" max="220" placeholder="bpm"></div>
+      <div class="mtiles">
+        <div class="mt"><label class="mt-l" for="w">⚖️ Weight</label><span class="mt-v"><input id="w" type="number" inputmode="decimal" step="0.1" placeholder="160.4"><em>lb</em></span></div>
+        <div class="mt"><label class="mt-l" for="hr">❤️ Resting HR</label><span class="mt-v"><input id="hr" type="number" inputmode="numeric" step="1" min="30" max="220" placeholder="60"><em>bpm</em></span></div>
+        <div class="mt wide"><label class="mt-l" for="s">😴 Sleep last night</label><span class="mt-v"><button type="button" class="mt-pm" onclick="nudgeIn('s', -0.25)" aria-label="Sleep 15 minutes less">−</button><input id="s" type="number" inputmode="decimal" step="0.25" placeholder="7"><em>h</em><button type="button" class="mt-pm" onclick="nudgeIn('s', 0.25)" aria-label="Sleep 15 minutes more">+</button></span></div>
       </div>
-      <label class="f" style="margin-top:12px">Energy</label>
+      <label class="f" style="margin-top:12px">Energy this morning</label>
       <div class="seg" id="energy"></div>
       <div class="ready-mini" id="readyMini"></div>
       <details class="ritual"><summary>Morning ritual · about 10 minutes, same order every day</summary>
@@ -794,12 +824,15 @@
     <div class="card fold" data-fold="goals">
       <h2 class="fold-h"><button class="fold-head" type="button" aria-expanded="false" aria-controls="fb-goals" onclick="toggleFold('goals')"><span class="fold-t">Objectives</span><span class="fold-sum" id="sum-goals"></span><i class="fold-chev" aria-hidden="true"></i></button></h2>
       <div class="fold-body" id="fb-goals"><div class="fold-inner">
-      <p class="muted" style="margin:-4px 0 10px">Fills in automatically as you log food — or tap to mark manually.</p>
-      <div class="chips" id="meals"></div>
-      <div class="chips" style="margin-top:8px">
-        <button class="chip" id="prot" onclick="tog(this)">Protein ~150g</button>
-        <button class="chip" id="water" onclick="tog(this)">Water ~125 oz</button>
+      <div class="obj-top"><div class="obj-bar"><i id="objBar"></i></div><span id="objCount"></span></div>
+      <div class="obj-grid">
+        <div class="chips obj4" id="meals"></div>
+        <div class="chips obj2">
+          <button class="chip" id="prot" onclick="tog(this)"><i>💪</i>Protein ~150 g</button>
+          <button class="chip" id="water" onclick="tog(this)"><i>💧</i>Water ~125 oz</button>
+        </div>
       </div>
+      <p class="muted" style="margin:8px 0 0;font-size:12px">These tick themselves as you log food and drinks. Tap one to mark it yourself.</p>
       </div></div>
     </div>
     <div class="card fold" data-fold="chores">
@@ -1098,12 +1131,17 @@ function renderToday() {
   if (curDate === D.today && (wd === 0 || wd === 1)) { wc.hidden = false; renderWeek('weekCard'); } else wc.hidden = true;   // Sunday and Monday only
   $('dlabel').textContent = (curDate === D.today ? 'Today · ' : '') + fmtDate(curDate);
   $('w').value = e.weight ?? ''; $('s').value = e.sleep ?? ''; $('hr').value = e.hr ?? ''; $('notes').value = e.notes || '';
-  $('energy').innerHTML = [1,2,3,4,5].map(i => `<button class="${e.energy===i?'on':''}" onclick="pickEnergy(${i})">${i}</button>`).join('');
+  $('energy').innerHTML = ENERGY_FACES.map(([f, l], k) => `<button class="${e.energy === k + 1 ? 'on' : ''}" onclick="pickEnergy(${k + 1})" aria-label="Energy ${k + 1} of 5: ${l}"><span>${f}</span><small>${l}</small></button>`).join('');
   const md = e.mealsDetail || '';
-  $('meals').innerHTML = MEALS.map(([c,l]) => `<button class="chip ${md.includes(c)?'on':''}" data-c="${c}" onclick="tog(this)">${l}</button>`).join('');
+  $('meals').innerHTML = MEALS.map(([c,l]) => `<button class="chip ${md.includes(c)?'on':''}" data-c="${c}" onclick="tog(this)"><i>${{ B: '🍳', L: '🥪', S: '🍎', D: '🍽️' }[c] || '🍴'}</i>${l}</button>`).join('');
   $('prot').classList.toggle('on', e.protein === 'Y'); $('water').classList.toggle('on', e.water === 'Y');
   $('saveDay').disabled = false;
   renderFood();
+}
+const ENERGY_FACES = [['😫', 'Drained'], ['😕', 'Low'], ['😐', 'OK'], ['🙂', 'Good'], ['😄', 'Great']];
+function nudgeIn(id, d) {
+  const i = $(id), v = Math.max(0, Math.round(((Number(i.value) || (id === 's' ? 7 : 0)) + (i.value ? d : 0)) * 100) / 100);
+  i.value = v; i.dispatchEvent(new Event('input', { bubbles: true }));
 }
 function pickEnergy(i) { [...$('energy').children].forEach((b, j) => b.classList.toggle('on', j + 1 === i && !b.classList.contains('on'))); }
 function shiftDay(n) { const k = addDays(curDate, n); if (k > D.today) return toast('Can\'t log the future 🙂'); $('dlabel').textContent = 'Loading…'; load(k); }
@@ -1534,8 +1572,10 @@ function renderFolds() {
       + (T.caf > G.caffeine ? ' · ⚡ over' : '');
   }
   const chips = [...document.querySelectorAll('#meals .chip'), $('prot'), $('water')], done = chips.filter(c => c.classList.contains('on'));
-  const left = chips.filter(c => !c.classList.contains('on')).map(c => c.textContent.replace(/\s*~.*$/, ''));
+  const label = c => { const ic = c.querySelector('i'); return (ic ? c.textContent.replace(ic.textContent, '') : c.textContent).replace(/\s*~.*$/, '').trim(); };
+  const left = chips.filter(c => !c.classList.contains('on')).map(label);
   $('sum-goals').textContent = `${done.length} of ${chips.length} done` + (left.length ? ' · left: ' + left.join(', ') : ' ✓');
+  if ($('objBar')) { $('objBar').style.width = Math.round(done.length / chips.length * 100) + '%'; $('objCount').textContent = `${done.length} / ${chips.length}`; }
   const nt = $('notes').value.trim();
   $('sum-notes').textContent = nt ? (nt.length > 60 ? nt.slice(0, 60) + '…' : nt) : 'No notes';
   renderReady(); renderHome();
@@ -1925,6 +1965,20 @@ function renderReady() {
     <ul class="ready-parts">${RD.parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`;
 }
 $('t-today').addEventListener('input', () => renderFolds());
+// Swipe left or right on the Today screen to change the day (not when starting on a field, a slider or a scrolling row).
+(function () {
+  let x0 = null, y0 = null, t0 = 0;
+  const skip = el => el.closest('input, textarea, select, .deck, .sugg, .meal-pick, .vtiles, .qsheet, .breath, .vid, #gw');
+  $('t-today').addEventListener('touchstart', e => { const t = e.touches[0]; if (e.touches.length > 1 || skip(e.target)) { x0 = null; return; } x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
+  $('t-today').addEventListener('touchend', e => {
+    if (x0 === null || !D) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - t0 > 700) return;
+    if (dx < 0 && curDate >= D.today) return toast('That\'s today: no future days yet');
+    const sec = $('t-today'); sec.classList.remove('in-r', 'in-l'); void sec.offsetWidth; sec.classList.add(dx < 0 ? 'in-r' : 'in-l');
+    shiftDay(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
 $('t-today').addEventListener('click', () => setTimeout(renderFolds, 0));
 applyFolds();
 
