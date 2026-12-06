@@ -19,6 +19,7 @@
 <?!= include('Cooldown'); ?>
 <?!= include('Busy'); ?>
 <?!= include('Protein'); ?>
+<?!= include('Trophies'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -678,6 +679,21 @@
   .pp { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(184,242,62,.35); background: rgba(184,242,62,.07); color: var(--text-primary); font: inherit; font-size: 14px; text-align: left; }
   .pp b { color: var(--lime); white-space: nowrap; } .pp:active { transform: scale(.98); }
   .sugg button.pf { border-color: rgba(184,242,62,.35); } .sugg button.pf b { color: var(--lime); font-weight: 700; }
+  .pc-troph { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid #2c4a3d; background: #1a2d24; color: #eef5f1; font: inherit; font-size: 14px; font-weight: 700; text-align: left; }
+  .pc-troph b { color: #f2c14e; } .pc-troph span { flex: 1; font-size: 11px; font-weight: 500; color: #a8c3b7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pc-troph i { font-style: normal; color: #a8c3b7; font-size: 18px; }
+  #tsheet { z-index: 11; }
+  .ts-panel { max-height: 86vh; overflow-y: auto; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .ts-h { display: flex; justify-content: space-between; align-items: baseline; } .ts-h h2 { margin: 0; } .ts-h span { color: var(--text-secondary); font-size: 14px; }
+  .ts-g { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin: 14px 0 6px; }
+  .ts-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tb { border: 1px solid var(--border); border-radius: 14px; padding: 10px 8px; text-align: center; background: #1a2029; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tb-i { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; background: #232b36; filter: grayscale(1); opacity: .5; border: 3px solid #2f3946; }
+  .tb b { font-size: 12px; line-height: 1.2; } .tb span { font-size: 10px; color: var(--text-muted); line-height: 1.25; }
+  .tb em { font-style: normal; font-size: 10px; color: var(--text-secondary); }
+  .tb-bar { width: 100%; height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; margin-top: 3px; } .tb-bar i { display: block; height: 100%; background: var(--lime); }
+  .tb.on .tb-i { filter: none; opacity: 1; } .tb.bronze .tb-i { border-color: #cd7f32; box-shadow: 0 0 12px rgba(205,127,50,.35); }
+  .tb.silver .tb-i { border-color: #c9d1d9; box-shadow: 0 0 12px rgba(201,209,217,.35); } .tb.gold .tb-i { border-color: #f2c14e; box-shadow: 0 0 14px rgba(242,193,78,.5); }
+  .tb.on { background: #1d2530; }
 </style>
 </head>
 <body>
@@ -894,6 +910,7 @@
   <button id="n-body" onclick="show('body')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M6 9h12M12 9v6M9 21l3-6 3 6"/></svg>Body</button>
   <button id="n-prog" onclick="show('prog')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Stats</button>
 </nav>
+<div class="qsheet" id="tsheet" hidden onclick="if (event.target === this) this.hidden = true"><div class="qs-panel ts-panel" role="dialog" aria-label="Trophy cabinet" id="tsPanel"></div></div>
 <div class="qsheet" id="qsheet" hidden onclick="if (event.target === this) quickLog(false)">
   <div class="qs-panel" role="dialog" aria-label="Quick log">
     <i class="qs-grab"></i>
@@ -1761,6 +1778,44 @@ function proteinStrip() {
     <div class="ps-bar"><i style="width:${P.pct}%"></i>${P.status !== 'done' && exp > 0 ? `<em style="left:${exp}%" title="where you'd be by now"></em>` : ''}</div>
     <div class="ps-msg">${msg}</div>${P.status === 'behind' || (P.status === 'on' && new Date().getHours() >= 15) ? `<div class="pp-row">${proteinPickHTML(2)}</div>` : ''}</div>`;
 }
+// ---------- Trophies (see Trophies.html). Earned ones are saved on the server the first time. ----------
+let TROPHY_SAVING = false, TROPHY_LIST = [];
+const TROPHY_DONE = new Set();   // celebrated this session: never celebrate or save the same trophy twice
+function trophiesNow(level) {
+  const ts = testSummary(D.tests || [], D.today), A = D.activity || {};
+  const better = Object.values(ts.tests || {}).some(t => t.better === true);
+  const list = computeTrophies({ series: D.series, wlog: D.wlog, projects: D.projects, sport: D.sport || [], testRows: D.tests || [], testBetter: better,
+    steps: A.series || [], level, startWeight: D.targets.start, proteinGoal: ((D.food && D.food.targets) || {}).protein || 150,
+    busyDays: busyBonus().map(b => b.d), todayKey: D.today });
+  const m = mergeTrophies(list, D.trophies || {});
+  TROPHY_LIST = m.list;
+  const fresh = m.fresh.filter(id => !TROPHY_DONE.has(id));
+  if (fresh.length && !TROPHY_SAVING) {
+    TROPHY_SAVING = true; fresh.forEach(id => TROPHY_DONE.add(id));
+    const add = {}; fresh.forEach(id => { add[id] = m.list.find(t => t.id === id).earned; });
+    D.trophies = Object.assign({}, D.trophies || {}, add);   // count them as saved straight away
+    const first = m.list.find(t => t.id === fresh[0]);
+    setTimeout(() => celebrate(fresh.length === 1 ? `Trophy unlocked: ${first.name}` : `${fresh.length} trophies unlocked!`), 300);
+    google.script.run.withSuccessHandler(saved => {
+      TROPHY_SAVING = false;
+      if (saved && typeof saved === 'object' && !Array.isArray(saved) && !saved.today) D.trophies = Object.assign({}, D.trophies, saved);
+      saveCache();
+    }).withFailureHandler(() => { TROPHY_SAVING = false; }).saveTrophies(add);
+  }
+  const got = m.list.filter(t => t.earned).length;
+  const next = m.list.filter(t => !t.earned).sort((a, b) => b.have / b.need - a.have / a.need)[0];
+  return { list: m.list, got, next };
+}
+function openCabinet() {
+  const L = TROPHY_LIST, groups = [...new Set(L.map(t => t.group))];
+  const tier = ['', 'bronze', 'silver', 'gold'];
+  $('tsPanel').innerHTML = `<i class="qs-grab"></i><div class="ts-h"><h2>🏆 Trophy cabinet</h2><span>${L.filter(t => t.earned).length} of ${L.length}</span></div>
+    ${groups.map(g => `<div class="ts-g">${esc(g)}</div><div class="ts-grid">${L.filter(t => t.group === g).map(t => `<div class="tb ${t.earned ? 'on ' + tier[t.tier] : ''}">
+      <div class="tb-i">${t.icon}</div><b>${esc(t.name)}</b><span>${t.earned ? 'Earned ' + fmtDate(t.earned, { month: 'short', day: 'numeric' }) : esc(t.desc)}</span>
+      ${t.earned ? '' : `<div class="tb-bar"><i style="width:${Math.round(t.have / t.need * 100)}%"></i></div><em>${t.have.toLocaleString()} / ${t.need.toLocaleString()}</em>`}</div>`).join('')}</div>`).join('')}
+    <button class="btn2" style="width:100%;margin-top:14px" onclick="$('tsheet').hidden=true">Close</button>`;
+  $('tsheet').hidden = false;
+}
 // ---------- Home hub: rings, up next, player card (Career.html) and quick log ----------
 let PC_SEL = null;
 function careerNow() {
@@ -1805,6 +1860,7 @@ function renderHome() {
   const sel = card.attrs.find(a => a.k === PC_SEL) || card.weakest;
   const tip = sel.k === card.weakest.k && !PC_SEL ? `Weakest stat: <b>${sel.name}</b>. ${esc(sel.how)}` : `<b>${sel.name} ${sel.v}</b>. ${esc(sel.how)}${sel.tested ? '' : ' Do test day to unlock your real rating.'}`;
   const pct = Math.round(X.into / X.span * 100);
+  const TR = trophiesNow(X.level);
   const today = X.todayItems.length ? X.todayItems.map(([w, p]) => `${esc(w)} +${p}`).join(' · ') : 'Log anything today to earn XP';
   el.innerHTML = `${busyHTML(BS)}<div class="rings">${rings}</div>${proteinStrip()}${up}${BS.active || BS.returning ? '' : `<button class="busy-link" onclick="BUSY_PICK=!BUSY_PICK;renderHome()">${BUSY_PICK ? 'Close' : '⚡ Busy week coming? Switch to the minimum plan'}</button>${BUSY_PICK ? busyPicker() : ''}`}
     <div class="pcard" id="pcard"><div class="pc-top">
@@ -1813,7 +1869,8 @@ function renderHome() {
         <div class="pc-attrs">${card.attrs.map(a => `<button class="${a.k === sel.k ? 'on' : ''}${a.tested ? '' : ' lock'}" onclick="PC_SEL='${a.k}';renderHome()" aria-label="${a.name} ${a.v}"><b>${a.v}</b><span>${a.k}</span></button>`).join('')}</div></div></div>
       <div class="pc-tip">${tip}</div>
       <div class="pc-xp"><div class="l">LEVEL ${X.level}<span>${X.into.toLocaleString()} / ${X.span.toLocaleString()} XP</span></div><div class="pc-bar"><i style="width:${pct}%"></i></div>
-        <div class="pc-today"><b>+${X.today} XP today</b> · ${today}</div></div></div>`;
+        <div class="pc-today"><b>+${X.today} XP today</b> · ${today}</div></div>
+      <button class="pc-troph" onclick="openCabinet()">🏆 Trophies <b>${TR.got} / ${TR.list.length}</b>${TR.next ? `<span>next: ${esc(TR.next.name)} · ${TR.next.have}/${TR.next.need}</span>` : ''}<i>›</i></button></div>`;
   levelCheck(X);
   const r = 2 * Math.PI * 23; $('hAvRing').style.strokeDasharray = `${(r * X.into / X.span).toFixed(1)} ${r.toFixed(1)}`;
   $('hLvl').hidden = false; $('hLvl').textContent = X.level;

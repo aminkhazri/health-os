@@ -1,0 +1,116 @@
+<script>
+/**
+ * Trophies: milestones worked out from your own data. Pure functions, unit-tested in Node (tests/trophies.test.js).
+ * The app saves each trophy the first time it's earned (server side), so it stays even after old data
+ * scrolls out of the window the app loads.
+ *
+ * computeTrophies(I) -> [{ id, icon, name, desc, tier, group, earned: 'yyyy-mm-dd' | null, have, need }]
+ *   tier: 1 bronze, 2 silver, 3 gold. have/need give a progress bar for the ones not earned yet.
+ */
+(function (root) {
+  const toUTC = k => Date.UTC(+k.slice(0, 4), k.slice(5, 7) - 1, +k.slice(8, 10));
+  const nextDay = k => new Date(toUTC(k) + 86400000).toISOString().slice(0, 10);
+
+  /** For days (sorted, unique) where ok(day) is true: the date a run of n days in a row first happened, and the best run. */
+  function runInfo(days, n) {
+    let run = 0, prev = null, best = 0, at = null;
+    days.forEach(d => {
+      run = prev && nextDay(prev) === d ? run + 1 : 1; prev = d;
+      if (run > best) best = run;
+      if (!at && run >= n) at = d;
+    });
+    return { at, best };
+  }
+  /** The date of the nth event (dates sorted), and how many there are. */
+  const nth = (dates, n) => ({ at: dates.length >= n ? dates[n - 1] : null, count: dates.length });
+
+  const DEF = [
+    // [id, icon, name, desc, tier, group]
+    ['streak7', '🔥', '7-day streak', 'Log something 7 days in a row', 1, 'Consistency'],
+    ['streak30', '🔥', '30-day streak', 'Log something 30 days in a row', 2, 'Consistency'],
+    ['streak100', '🔥', '100-day streak', 'Log something 100 days in a row', 3, 'Consistency'],
+    ['wk1', '🏋️', 'First session', 'Log your first workout', 1, 'Training'],
+    ['wk10', '🏋️', '10 workouts', 'Complete 10 main workouts', 1, 'Training'],
+    ['wk25', '🏋️', '25 workouts', 'Complete 25 main workouts', 2, 'Training'],
+    ['wk50', '🏋️', '50 workouts', 'Complete 50 main workouts', 3, 'Training'],
+    ['pr1', '📈', 'First new best', 'Lift more than ever before on any exercise', 1, 'Strength'],
+    ['pr5', '📈', '5 new bests', 'Set 5 personal bests', 2, 'Strength'],
+    ['pr15', '📈', '15 new bests', 'Set 15 personal bests', 3, 'Strength'],
+    ['prot1', '💪', 'Protein day', 'Hit your protein goal for the first time', 1, 'Fuel'],
+    ['prot7', '💪', 'Protein week', 'Hit your protein goal 7 days in a row', 3, 'Fuel'],
+    ['sleep7', '😴', 'Rested week', '7 h or more sleep 7 nights in a row', 2, 'Recovery'],
+    ['calm7', '🧘', 'Calm week', 'Breathing practice 7 days in a row', 1, 'Recovery'],
+    ['flex7', '🤸', 'Loose week', 'Stretch 7 days in a row', 1, 'Recovery'],
+    ['game1', '⚽', 'Back on the pitch', 'Log your first game, run or ride', 1, 'Engine'],
+    ['cardio10', '⚽', '10 sessions', 'Log 10 games, runs or rides', 2, 'Engine'],
+    ['steps10k', '👟', '10k day', 'Walk 10,000 steps in a day', 1, 'Engine'],
+    ['test1', '🧬', 'Baseline set', 'Complete your first test day', 1, 'Body'],
+    ['testup', '🧬', 'Getting better', 'Beat a previous test result', 2, 'Body'],
+    ['bulk5', '⚖️', '+5 lb', 'Average 5 lb above your start weight', 2, 'Body'],
+    ['lvl5', '⭐', 'Level 5', 'Reach level 5 in a season', 1, 'Career'],
+    ['lvl10', '⭐', 'Level 10', 'Reach level 10 in a season', 2, 'Career'],
+    ['lvl20', '⭐', 'Level 20', 'Reach level 20 in a season', 3, 'Career'],
+    ['busy5', '⚡', 'Busy-week survivor', 'Meet the busy-week minimum on 5 days', 2, 'Consistency']
+  ];
+
+  /**
+   * I: { series: [{ d, s, p, m, f, w }], wlog: [[d, letter, ex, sets, reps, weight]], projects, sport: [[d, ...]],
+   *      testRows: [[d, test, value]], testBetter: bool, steps: [{ d, st }], level, startWeight, proteinGoal, busyDays: [d], todayKey }
+   */
+  function computeTrophies(I) {
+    const S = (I.series || []).slice().sort((a, b) => a.d < b.d ? -1 : 1);
+    const days = f => [...new Set(S.filter(f).map(x => x.d))].sort();
+    const r = {};
+    const logged = days(() => true);
+    [7, 30, 100].forEach(n => { const x = runInfo(logged, n); r['streak' + n] = { at: x.at, have: x.best, need: n }; });
+    // main workouts: one per date + letter, projects excluded
+    const sess = {}; (I.wlog || []).forEach(w => { if (!(I.projects || {})[w[1]] && w[0]) sess[w[0] + '|' + w[1]] = w[0]; });
+    const sd = Object.values(sess).sort();
+    [1, 10, 25, 50].forEach(n => { const x = nth(sd, n); r['wk' + n] = { at: x.at, have: x.count, need: n }; });
+    // personal bests: a weight above every earlier weight on that exercise
+    const best = {}, prs = [];
+    (I.wlog || []).slice().sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(w => {
+      const v = Number(w[5]); if (!(v > 0)) return;
+      if (best[w[2]] != null && v > best[w[2]]) prs.push(w[0]);
+      best[w[2]] = Math.max(best[w[2]] || 0, v);
+    });
+    [1, 5, 15].forEach(n => { const x = nth(prs, n); r['pr' + n] = { at: x.at, have: x.count, need: n }; });
+    const goalP = (I.proteinGoal || 150) * 0.95;
+    const pd = days(x => x.p >= goalP);
+    r.prot1 = { at: pd[0] || null, have: pd.length ? 1 : 0, need: 1 };
+    const p7 = runInfo(pd, 7); r.prot7 = { at: p7.at, have: p7.best, need: 7 };
+    const sl = runInfo(days(x => x.s >= 7), 7); r.sleep7 = { at: sl.at, have: sl.best, need: 7 };
+    const cm = runInfo(days(x => x.m > 0), 7); r.calm7 = { at: cm.at, have: cm.best, need: 7 };
+    const fx = runInfo(days(x => x.f > 0), 7); r.flex7 = { at: fx.at, have: fx.best, need: 7 };
+    const sp = (I.sport || []).map(x => x[0]).filter(Boolean).sort();
+    r.game1 = { at: sp[0] || null, have: Math.min(1, sp.length), need: 1 };
+    const c10 = nth(sp, 10); r.cardio10 = { at: c10.at, have: c10.count, need: 10 };
+    const big = (I.steps || []).filter(x => x.st >= 10000).map(x => x.d).sort();
+    const maxSt = Math.max(0, ...(I.steps || []).map(x => x.st || 0));
+    r.steps10k = { at: big[0] || null, have: Math.min(10000, maxSt), need: 10000 };
+    const td = [...new Set((I.testRows || []).map(x => String(x[0]).slice(0, 10)))].sort();
+    r.test1 = { at: td[0] || null, have: Math.min(1, td.length), need: 1 };
+    r.testup = { at: I.testBetter ? td[td.length - 1] : null, have: I.testBetter ? 1 : 0, need: 1 };
+    // +5 lb: the average of the last 3 weigh-ins reaches start + 5
+    const ws = S.filter(x => x.w > 0); let bulkAt = null, bestAvg = 0;
+    for (let i = 2; i < ws.length; i++) { const a = (ws[i].w + ws[i - 1].w + ws[i - 2].w) / 3; bestAvg = Math.max(bestAvg, a); if (!bulkAt && I.startWeight && a >= I.startWeight + 5) bulkAt = ws[i].d; }
+    r.bulk5 = { at: bulkAt, have: I.startWeight ? Math.max(0, Math.round((bestAvg - I.startWeight) * 10) / 10) : 0, need: 5 };
+    [5, 10, 20].forEach(n => { r['lvl' + n] = { at: (I.level || 0) >= n ? I.todayKey : null, have: I.level || 0, need: n }; });
+    const bz = (I.busyDays || []).slice().sort(), b5 = nth(bz, 5); r.busy5 = { at: b5.at, have: b5.count, need: 5 };
+    return DEF.map(([id, icon, name, desc, tier, group]) => ({ id, icon, name, desc, tier, group, earned: r[id].at, have: Math.min(r[id].have, r[id].need), need: r[id].need }));
+  }
+
+  /** Merge with trophies already saved ({ id: date }): a saved trophy stays earned. Returns { list, fresh: [ids newly earned] } */
+  function mergeTrophies(list, saved) {
+    const s = saved || {}, fresh = [];
+    const out = list.map(t => {
+      if (s[t.id]) return Object.assign({}, t, { earned: s[t.id], have: t.need });
+      if (t.earned) fresh.push(t.id);
+      return t;
+    });
+    return { list: out, fresh };
+  }
+
+  root.TROPHY_DEFS = DEF; root.computeTrophies = computeTrophies; root.mergeTrophies = mergeTrophies;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>

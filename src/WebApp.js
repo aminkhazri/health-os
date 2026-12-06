@@ -98,7 +98,7 @@ function num_(v) { return (v === '' || v === null || isNaN(v)) ? null : Number(v
 // separate inbox project, so that one part is always read fresh.
 const CACHE_TTL = 21600;            // seconds (6 hours, the most CacheService allows)
 const CACHE_CHUNK = 30000;
-const CACHE_SHAPE = 'app8';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
+const CACHE_SHAPE = 'app9';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
 function cache_() { return CacheService.getScriptCache(); }
 function bumpCache_() { cache_().put('gen', String(Date.now()), CACHE_TTL); }
 function cacheGet_(key) {
@@ -204,13 +204,13 @@ function buildAppData_(dateKey) {
   const chores = getChores_(ss, today); mark('chores');
   const tests = getTests_(ss, tz); mark('tests');
   const sport = getSport_(ss, tz); mark('sport');
-  const busy = getBusy_();
+  const busy = getBusy_(), trophies = getTrophies_();
   console.log('getAppData: built from the Sheet, ms: ' + lap.join(', '));
   // Workout history for the Body tab (recovery, weekly sets, strength): [date, session, exercise, sets, reps, weight], last 16 weeks.
   const since = Utilities.formatDate(new Date(Date.now() - 112 * 86400000), tz, 'yyyy-MM-dd');
   const wlog = wv.map(r => [key_(r[0], tz), String(r[1] || ''), String(r[2]), num_(r[3]), String(r[4] || ''), num_(r[5])]).filter(r => r[0] >= since);
   return { today, dateKey, entry, series: series.slice(-120), weekly, targets, last, wlog,
-    next: nextWorkout_(Number(Utilities.formatDate(new Date(), tz, 'u')), lastLetter), workoutInfo: WORKOUT_INFO, lastLetter, lastWorkoutDate: lastDate, lastSession, workouts: WORKOUTS, projects: PROJECTS, calCheck: cal, profile: CONFIG.PROFILE || null, food, activity, chores, tests, sport, busy, stretches: STRETCHES, routines: STRETCH_ROUTINES, videos: VIDEOS, name: CONFIG.NAME || '' };
+    next: nextWorkout_(Number(Utilities.formatDate(new Date(), tz, 'u')), lastLetter), workoutInfo: WORKOUT_INFO, lastLetter, lastWorkoutDate: lastDate, lastSession, workouts: WORKOUTS, projects: PROJECTS, calCheck: cal, profile: CONFIG.PROFILE || null, food, activity, chores, tests, sport, busy, trophies, stretches: STRETCHES, routines: STRETCH_ROUTINES, videos: VIDEOS, name: CONFIG.NAME || '' };
 }
 
 /* ---------- Busy-week mode: { since, until, ended } in the script properties (one small value, no Sheet needed) ---------- */
@@ -230,6 +230,24 @@ function setBusy(until, dateKey) {
     props.setProperty('BUSY', JSON.stringify({ since: cur.since, until: cur.until, ended: today }));
   }
   return freshAppData_(dateKey);
+}
+
+/* ---------- Trophies: { id: 'yyyy-MM-dd' } saved the first time each is earned, so they never disappear ---------- */
+function getTrophies_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('TROPHIES') || '{}'); } catch (e) { return {}; }
+}
+/** Add newly earned trophies. Existing ones keep their first date. Returns everything saved. */
+function saveTrophies(earned) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const cur = getTrophies_();
+    Object.keys(earned || {}).forEach(id => {
+      if (/^[a-z0-9]{2,20}$/.test(id) && /^\d{4}-\d{2}-\d{2}$/.test(String(earned[id])) && !cur[id]) cur[id] = String(earned[id]);
+    });
+    PropertiesService.getScriptProperties().setProperty('TROPHIES', JSON.stringify(cur));
+    bumpCache_();
+    return cur;
+  } finally { lock.releaseLock(); }
 }
 
 /** Write one Daily Log row (finds the row by date). */
