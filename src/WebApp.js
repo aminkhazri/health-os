@@ -287,7 +287,9 @@ function setCreatine(dateKey, grams) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     if (sh.getMaxColumns() < 20) sh.insertColumnsAfter(sh.getMaxColumns(), 20 - sh.getMaxColumns());
-    if (sh.getRange(1, 20).getValue() === '') sh.getRange(1, 20).setValue('Creatine g').setFontWeight('bold');
+    const head = String(sh.getRange(1, 20).getValue()).trim();
+    if (head && head !== 'Creatine g') throw new Error('Daily Log column T is already used for "' + head + '", so creatine was not saved');
+    if (!head) sh.getRange(1, 20).setValue('Creatine g').setFontWeight('bold');
     sh.getRange(i + 2, 20).setValue(g > 0 ? g : '');
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
