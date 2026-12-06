@@ -99,6 +99,35 @@ function routineSeconds_(routine) {
 // curl, triceps extension and shrug. DEMIC has nothing for the stretches, neck work, band moves, planks or mobility drills, so those come from other channels.
 // These are other people's videos; the app only plays them from YouTube, it doesn't copy them. To swap one, change its ID here.
 const VIDEOS = {
+  // Added Dec 2026; each checked with YouTube's embed check (exists, can be played in the app). Warm-up drills: FIFA's official 11+ series.
+  'Bodyweight squat': 'ZLJBfYF_oO0',
+  'Reverse lunge': '-HjB2x75haE',
+  'Glute bridge': 'bcnun1NjZ1E',
+  'Plank': 'A2b2EmIg0dA',
+  'Cross-body shoulder stretch': 'q1QZ3h8HVtw',
+  'Overhead triceps stretch': 'tIWf-FL_Etk',
+  'Side-lying quad stretch': 'tlG6A8CqClk',
+  'Bent-knee calf stretch': 'v9k8lKIntJ8',
+  'Kneeling shin stretch': 'wLnYZRHLhnY',
+  'Wall biceps stretch': 'aCc029Q7OQw',
+  'Wrist flexor stretch': 'RRM63cEPGa8',
+  "Child's pose side reach": 'YTAwpiX2Dsg',
+  'Neck side stretch': 'z1h3rWViXKs',
+  'Cobra stretch': '9Z7IO95Np2g',
+  'Standing side bend': 'Vko-SJok-fk',
+  'Knees-to-chest': '5R7eWaNWO3U',
+  'Skater hop and stick': 'Ng4Xq_nND90',
+  'Single-leg squat to chair': 'cLZynTHQ15c',
+  'Single-leg balance reach': 'kpavPDJcDnE',
+  'Jog with hip out': 'rPugh9vf9Hg',
+  'Jog with hip in': 'dyeV-K5wmQA',
+  'Side shuffle': '67FEXBx_G6g',
+  'Quick forward and back runs': '-qLxW9S1CoM',
+  'Squat to calf raise': '_zYjf23XcRU',
+  'Vertical jumps': 'MY-IC4ptlhU',
+  'Bounding run': '1FTBApO6WWI',
+  'Plant and cut': 'mFpOPRUohgA',
+
   // Workout A
   'Goblet squat': 'lRYBbchqxtI', 'Dumbbell floor press': 'UBmpZ7l5Nlk', 'One-arm dumbbell row': 'jyrudAO4Rxc',
   'Dumbbell Romanian deadlift': 'O2dUYS-YYus', 'Dumbbell shoulder press': '-aVIf0bgMEs', 'Band pull-apart': 'SuvO4TBwSu4',
@@ -131,10 +160,6 @@ const VIDEOS = {
 };
 
 // Moves with no demo clip yet: their cue text is shown instead. Add a clip to VIDEOS and remove the name here.
-const VIDEO_PENDING = ['Skater hop and stick', 'Single-leg squat to chair', 'Single-leg balance reach', 'Jog with hip out', 'Jog with hip in', 'Side shuffle',
-  'Quick forward and back runs', 'Plank', 'Squat to calf raise', 'Vertical jumps', 'Bounding run', 'Plant and cut',
-  'Walk it off', 'Cool-down breathing', 'Side-lying quad stretch', 'Bent-knee calf stretch', 'Kneeling shin stretch', 'Cross-body shoulder stretch',
-  'Overhead triceps stretch', 'Wall biceps stretch', 'Wrist flexor stretch', "Child's pose side reach", 'Neck side stretch', 'Cobra stretch',
-  'Standing side bend', 'Knees-to-chest', 'Bodyweight squat', 'Reverse lunge', 'Glute bridge'];
+const VIDEO_PENDING = ['Walk it off', 'Cool-down breathing'];   // no demo needed: the cue says it all
 
 if (typeof module !== 'undefined') module.exports = { STRETCHES, STRETCH_ROUTINES, VIDEOS, VIDEO_PENDING, routineSeconds_ }; // Node tests only
