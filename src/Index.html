@@ -569,7 +569,7 @@
     font-style: normal; font-weight: 800; font-size: 11px; line-height: 20px; border: 2px solid var(--bg); }
   .hdr2 .h-id { flex: 1; min-width: 0; }
   header.hdr2 .greet { all: unset; display: block; font-size: 13px; font-weight: 600; color: var(--teal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  header.hdr2 .h-name { margin: 1px 0 0; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 30px; line-height: 1; text-transform: uppercase; letter-spacing: .01em;
+  header.hdr2 .h-name { margin: 2px 0 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-weight: 700; font-style: normal; font-size: 24px; line-height: 1.1; text-transform: none; letter-spacing: -.01em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hdr2 .h-streak { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px; border-radius: 999px; background: rgba(255,154,74,.14); color: #ffb36b; font-weight: 800; font-size: 15px; }
   .hdr2 .h-streak[hidden] { display: none; }
@@ -594,8 +594,8 @@
       <span id="hAvI">·</span><em id="hLvl" hidden></em>
     </button>
     <div class="h-id">
-      <div class="greet"><span id="greet">&nbsp;</span> · <span id="bigdate"></span></div>
-      <h1 class="h-name" id="hName">&nbsp;</h1>
+      <div class="greet" id="bigdate">&nbsp;</div>
+      <h1 class="h-name" id="greet">&nbsp;</h1>
     </div>
     <span class="h-streak" id="hStreak" hidden></span>
     <button class="ovr" id="ovr" onclick="goCard()" aria-label="Overall rating, open your player card" hidden><b id="ovrN">–</b><i>OVR</i></button>
@@ -2046,7 +2046,6 @@ function renderHeader() {
   const hi = h < 4 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   const name = D && D.name ? D.name : '';
   $('greet').textContent = hi;
-  $('hName').textContent = name || 'Health OS';
   $('hAvI').textContent = (name || 'H').slice(0, 1).toUpperCase();
   $('bigdate').textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const dayNum = Math.floor((now - now.getTimezoneOffset() * 60000) / 86400000);
