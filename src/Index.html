@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <?!= include('Parser'); ?>
+<?!= include('Foods'); ?>
 <?!= include('Energy'); ?>
 <?!= include('Coach'); ?>
 <?!= include('Ready'); ?>
@@ -597,7 +598,7 @@
   .pl-mh { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); } .pl-mh b { color: var(--text-primary); font-weight: 700; }
   .pl-bar { height: 7px; border-radius: 4px; background: var(--border); margin-top: 3px; overflow: hidden; } .pl-bar i { display: block; height: 100%; border-radius: 4px; transition: width .9s cubic-bezier(.2,.8,.3,1); }
   .meal-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0 2px; }
-  .meal-pick button { min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: #1a2029; color: var(--text-secondary); font: inherit; font-size: 12px; font-weight: 700; padding: 0 2px; }
+  .meal-pick button { min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: #1a2029; color: var(--text-secondary); font: inherit; font-size: 12px; font-weight: 700; padding: 0 2px; white-space: nowrap; letter-spacing: -.01em; }
   .meal-pick button.on { background: rgba(184,242,62,.14); border-color: var(--lime); color: var(--lime); }
   .sugg-l { font-size: 12px; color: var(--text-muted); margin: 12px 0 -2px; }
   .flist { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -638,6 +639,8 @@
   @keyframes wave { to { transform: translateX(-50%); } }
   @keyframes vtBump { 40% { transform: scale(1.04); } }
   @media (prefers-reduced-motion: reduce) { .vt-wave, .mc, .vt.bump { animation: none; } .vt-liquid, .pl-ring .fg, .pl-bar i, .vt-done { transition: none; } }
+  .ask .guess { font-size: 14px; line-height: 1.4; color: var(--text-secondary); background: rgba(184,242,62,.08); border: 1px solid rgba(184,242,62,.3); border-radius: 12px; padding: 8px 10px; margin: 6px 0 10px; }
+  .ask .guess b { color: var(--text-primary); }
 </style>
 </head>
 <body>
@@ -1995,7 +1998,7 @@ function quickAdd() {
     $('qa').value = ''; renderSuggest();
     return sendItems(items, 'Added ' + items.map(i => (i.qty !== 1 ? fmtQty(i.qty) + '× ' : '') + i.name.replace(/\s*\(.*\)$/, '')).join(', ') + ' ✓');
   }
-  pending = { items, unknown: r.unknown.map(u => ({ text: u, kcal: null })) };
+  pending = { items, unknown: r.unknown.map(u => { const g = guessFood(u); return g ? { text: u, kcal: g.kcal, p: g.p, c: g.c, f: g.f, guess: g } : { text: u, kcal: null }; }) };
   renderAsk();
 }
 function renderAsk() {
@@ -2003,9 +2006,10 @@ function renderAsk() {
   const known = pending.items.length ? `<div class="muted" style="margin-bottom:8px">Recognized: ${pending.items.map(i => esc((i.qty !== 1 ? fmtQty(i.qty) + '× ' : '') + i.name.replace(/\s*\(.*\)$/, '')) + ' (' + Math.round(i.kcal * i.qty) + ')').join(', ')}</div>` : '';
   $('ask').innerHTML = `<div class="ask">${known}` + pending.unknown.map((u, k) => `
     <div class="q">How many calories was “${esc(u.text)}”?</div>
+    ${u.guess ? `<div class="guess">💡 Best guess: <b>${esc(u.guess.name)}</b>, ${esc(u.guess.portion)} ≈ <b>${u.guess.kcal} kcal</b>, ${u.guess.p} g protein. Already filled in; change it if your portion was different.</div>` : ''}
     <div class="chips2">${[100, 200, 350, 500, 700, 900].map(v => `<button class="${u.kcal === v ? 'on' : ''}" onclick="pending.unknown[${k}].kcal=${v};renderAsk()">${v}</button>`).join('')}</div>
     <div class="row"><div><input type="number" inputmode="numeric" placeholder="or type kcal" value="${u.kcal && ![100,200,350,500,700,900].includes(u.kcal) ? u.kcal : ''}" oninput="pending.unknown[${k}].kcal=Number(this.value)||null"></div>
-    <div><input type="number" inputmode="numeric" placeholder="protein g (optional)" oninput="pending.unknown[${k}].p=Number(this.value)||0"></div></div>`).join('') +
+    <div><input type="number" inputmode="numeric" placeholder="protein g (optional)" value="${u.p || ''}" oninput="pending.unknown[${k}].p=Number(this.value)||0"></div></div>`).join('') +
     `<p class="muted" style="margin:8px 0">It'll be remembered — next time just type it.</p>
      <div class="row"><button class="primary" style="margin:0" onclick="confirmAsk()">Add</button><button class="primary" style="margin:0;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border)" onclick="pending=null;renderAsk();$('qa').value='';renderSuggest()">Cancel</button></div></div>`;
 }
@@ -2014,8 +2018,9 @@ function confirmAsk() {
   if (missing.length) return toast('Pick calories for “' + missing[0].text + '”');
   const extra = pending.unknown.map(u => { const drink = DRINK_WORDS.test(u.text);
     const name = u.text.charAt(0).toUpperCase() + u.text.slice(1);
-    return { meal: drink ? 'Drink' : curMeal(), name, qty: 1, kcal: u.kcal, p: u.p || 0, c: 0, f: 0, w: 0, caf: 0,
-      saveToLibrary: true, keyword: u.text, cat: drink ? 'Drinks' : 'Meals', portion: '1 serving' }; });
+    const g = u.guess && u.kcal === u.guess.kcal ? u.guess : null;   // keep the guess's carbs and fat only if its calories were kept
+    return { meal: drink ? 'Drink' : curMeal(), name, qty: 1, kcal: u.kcal, p: u.p || 0, c: g ? g.c : 0, f: g ? g.f : 0, w: 0, caf: 0,
+      saveToLibrary: true, keyword: u.text, cat: drink ? 'Drinks' : 'Meals', portion: g ? g.portion : '1 serving' }; });
   const all = pending.items.concat(extra);
   pending = null; renderAsk(); $('qa').value = ''; renderSuggest();
   sendItems(all, 'Added ' + all.length + (all.length === 1 ? ' item' : ' items') + ' ✓');

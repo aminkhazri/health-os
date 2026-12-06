@@ -14,12 +14,20 @@
     'handful', 'handfuls', 'tbsp', 'tsp', 'serving', 'servings', 'of', 'x']);
   const STOP = new Set(['and', 'with', 'the', 'some', 'plus', 'had', 'ate', 'drank', 'i', 'my', 'for', 'then', 'also', 'just',
     'little', 'big', 'large', 'small', 'medium', 'a', 'an', 'cup', 'of']);
+  // Cooking words and the like: "grilled chicken" is still chicken. Any other word stuck to a match ("sweet potato")
+  // means the match was only part of the food, so the whole phrase is treated as one unknown food instead.
+  const MODS = new Set(['grilled', 'baked', 'fried', 'roasted', 'boiled', 'steamed', 'scrambled', 'poached', 'fresh', 'homemade',
+    'plain', 'cooked', 'raw', 'hot', 'iced', 'cold', 'warm', 'leftover', 'leftovers', 'toasted', 'sauteed', 'sliced', 'chopped',
+    'diced', 'frozen', 'organic', 'extra', 'more', 'another', 'whole', 'quick', 'piece', 'pieces']);
+  const SEP = new Set(['and', 'with', 'plus', ',', '&']);
+  const ignorable = t => STOP.has(t) || UNITS.has(t) || MODS.has(t) || SEP.has(t) || isNum(t) || NUMW[t] !== undefined;
 
-  function norm(s) {
+  function norm(s, keepCommas) {
+    if (keepCommas) s = String(s).replace(/[,;+]/g, ' , ').replace(/&/g, ' and ');
     return String(s).toLowerCase()
       .replace(/½/g, ' 0.5 ').replace(/\b1\/2\b/g, ' 0.5 ')
       .replace(/(\d)(oz|x)\b/g, '$1 $2')                // "16oz" -> "16 oz", "2x" -> "2 x"
-      .replace(/[^a-z0-9. ]+/g, ' ').replace(/\s+/g, ' ').trim();
+      .replace(keepCommas ? /[^a-z0-9., ]+/g : /[^a-z0-9. ]+/g, ' ').replace(/(^|\s)\.(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   }
   const isNum = t => /^\d+(\.\d+)?$/.test(t);
   const numVal = t => (isNum(t) ? parseFloat(t) : NUMW[t]);
@@ -27,7 +35,7 @@
   function keywordIndex(library) {
     const out = [];
     library.forEach((f, i) => {
-      const phrases = new Set([f.name].concat(String(f.kw || '').split(',')).map(norm).filter(Boolean));
+      const phrases = new Set([f.name].concat(String(f.kw || '').split(",")).map(x => norm(x)).filter(Boolean));
       [...phrases].forEach(p => {
         const variants = new Set([p]);
         if (!p.endsWith('s')) variants.add(p + 's'); else variants.add(p.replace(/s$/, ''));
@@ -38,7 +46,7 @@
   }
 
   function parseQuick(text, library) {
-    const toks = norm(text).split(' ').filter(Boolean);
+    const toks = norm(text, true).split(' ').filter(Boolean);
     const kws = keywordIndex(library);
     // 1) every keyword occurrence
     const cands = [];
@@ -55,6 +63,17 @@
       for (let j = c.s; j < c.e; j++) used[j] = true;
       picked.push(c);
     });
+    // 2b) a match with an unknown word right next to it was only part of a food ("sweet" + "potato"): let it go,
+    // so its words join the unknown phrase. Repeat, because letting one go can expose its neighbour.
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let k = picked.length - 1; k >= 0; k--) {
+        const c = picked[k], before = toks[c.s - 1], after = toks[c.e];
+        const bad = (c.s > 0 && !used[c.s - 1] && !ignorable(before)) || (c.e < toks.length && !used[c.e] && !ignorable(after));
+        if (bad) { for (let j = c.s; j < c.e; j++) used[j] = false; picked.splice(k, 1); changed = true; }
+      }
+    }
     picked.sort((a, b) => a.s - b.s);
     // 3) quantity: nearest number word within 3 tokens before the match; "16 oz" converts to portions
     const items = picked.map(c => {
@@ -74,7 +93,7 @@
           } else qty = v;
           break;
         }
-        if (!UNITS.has(toks[j]) && !STOP.has(toks[j])) break;
+        if (!UNITS.has(toks[j]) && !STOP.has(toks[j]) && !MODS.has(toks[j])) break;
       }
       return { i: c.i, qty: Math.round(qty * 100) / 100 };
     });
@@ -82,12 +101,12 @@
     const unknown = [];
     let cur = [];
     const flush = () => {
-      while (cur.length && (STOP.has(cur[0]) || UNITS.has(cur[0]))) cur.shift();
+      while (cur.length && (STOP.has(cur[0]) || UNITS.has(cur[0]) || isNum(cur[0]) || NUMW[cur[0]] !== undefined)) cur.shift();
       while (cur.length && (STOP.has(cur[cur.length - 1]) || UNITS.has(cur[cur.length - 1]) || isNum(cur[cur.length - 1]))) cur.pop();
-      if (cur.some(t => !STOP.has(t) && !UNITS.has(t) && !isNum(t) && NUMW[t] === undefined)) unknown.push(cur.join(' '));
+      if (cur.some(t => !ignorable(t))) unknown.push(cur.join(' '));
       cur = [];
     };
-    toks.forEach((t, j) => { if (used[j]) flush(); else if (t === 'and' || t === 'with' || t === 'plus') flush(); else cur.push(t); });
+    toks.forEach((t, j) => { if (used[j]) flush(); else if (SEP.has(t)) flush(); else cur.push(t); });
     flush();
     return { items, unknown };
   }

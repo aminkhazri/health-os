@@ -48,3 +48,28 @@ test('unrecognised food is returned for a one-time calorie prompt', () => {
   assert.deepEqual(mixed.items.map(x => library[x.i].name), ['Egg, large']);
   assert.deepEqual(mixed.unknown, ['bagel']);
 });
+
+// ---- partial matches and separators ----
+const P = (t, l) => JSON.parse(JSON.stringify(parseQuick(t, l)));
+const LIB2 = [
+  { name: 'Potato, baked', portion: '1 medium', w: 0, kw: 'potato' },
+  { name: 'Chicken breast, cooked', portion: '4 oz', w: 0, kw: 'chicken' },
+  { name: 'Eggs', portion: '1 large', w: 0, kw: 'egg' },
+  { name: 'Water', portion: '8 oz', w: 8, kw: 'water' }
+];
+test('a word stuck to a match makes the whole phrase unknown ("sweet potato" is not a potato)', () => {
+  const r = P('Sweet potato', LIB2);
+  assert.deepEqual(r.items, []); assert.deepEqual(r.unknown, ['sweet potato']);
+});
+test('cooking words are fine: grilled chicken is chicken', () => {
+  const r = P('grilled chicken and a baked potato', LIB2);
+  assert.deepEqual(r.items.map(x => x.i), [1, 0]); assert.deepEqual(r.unknown, []);
+});
+test('commas separate foods', () => {
+  const r = P('2 eggs, toast, 16 oz water', LIB2);
+  assert.deepEqual(r.items.map(x => [x.i, x.qty]), [[2, 2], [3, 2]]); assert.deepEqual(r.unknown, ['toast']);
+});
+test('a chain of partial matches all let go', () => {
+  const r = P('chicken caesar salad and 2 eggs', LIB2);
+  assert.deepEqual(r.items.map(x => x.i), [2]); assert.deepEqual(r.unknown, ['chicken caesar salad']);
+});

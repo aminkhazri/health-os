@@ -1,0 +1,145 @@
+<script>
+/**
+ * Common foods: a built-in list used to suggest calories when something isn't in your food library yet.
+ * Pure function (no DOM, no Google services), unit-tested in Node (tests/foods.test.js).
+ *
+ * Values are rounded, typical portions based on USDA FoodData Central. They're a starting point:
+ * the app shows the guess, you confirm or change it, and it's saved to your own library from then on.
+ *
+ * guessFood(phrase) -> { name, portion, kcal, p, c, f } or null
+ */
+(function (root) {
+  // [name, portion, kcal, protein g, carbs g, fat g, extra keywords]
+  const COMMON = [
+    ['Sweet potato', '1 medium, baked', 105, 2, 24, 0, 'sweet potatoes,yam'],
+    ['Sweet potato fries', '1 medium serving', 350, 3, 45, 17, ''],
+    ['Baked potato', '1 medium', 160, 4, 37, 0, 'potato'],
+    ['Mashed potatoes', '1 cup', 235, 4, 35, 9, 'mashed potato'],
+    ['French fries', 'medium order', 365, 4, 48, 17, 'fries,chips (uk)'],
+    ['White rice', '1 cup cooked', 205, 4, 45, 0, 'rice'],
+    ['Brown rice', '1 cup cooked', 215, 5, 45, 2, ''],
+    ['Fried rice', '1 cup', 240, 6, 34, 9, ''],
+    ['Pasta', '1 cup cooked', 220, 8, 43, 1, 'spaghetti,noodles,penne,macaroni'],
+    ['Spaghetti with meat sauce', '1 plate', 500, 25, 65, 15, 'spaghetti bolognese'],
+    ['Mac and cheese', '1 cup', 350, 13, 40, 15, 'macaroni and cheese'],
+    ['Lasagna', '1 piece', 400, 22, 35, 19, ''],
+    ['Quinoa', '1 cup cooked', 220, 8, 39, 4, ''],
+    ['Couscous', '1 cup cooked', 175, 6, 36, 0, ''],
+    ['Oatmeal', '1 cup cooked', 165, 6, 28, 4, 'oats,porridge'],
+    ['Bread', '1 slice', 80, 3, 14, 1, 'toast'],
+    ['Bagel', '1', 280, 11, 55, 2, ''],
+    ['Flour tortilla', '1 large', 220, 6, 36, 5, 'tortilla,wrap'],
+    ['Croissant', '1', 230, 5, 26, 12, ''],
+    ['Muffin', '1 bakery', 400, 6, 56, 17, ''],
+    ['Pancakes', '2 medium', 300, 8, 40, 12, 'pancake'],
+    ['Waffle', '1', 220, 6, 25, 11, ''],
+    ['French toast', '2 slices', 300, 10, 32, 14, ''],
+    ['Cereal', '1 cup', 150, 3, 33, 2, ''],
+    ['Granola', '1/2 cup', 260, 6, 36, 10, ''],
+    ['Egg', '1 large', 72, 6, 0, 5, 'eggs,boiled egg,fried egg,scrambled eggs'],
+    ['Chicken breast', '4 oz cooked', 185, 35, 0, 4, 'chicken,grilled chicken'],
+    ['Chicken thigh', '4 oz cooked', 230, 28, 0, 12, ''],
+    ['Fried chicken', '1 piece', 280, 20, 10, 18, ''],
+    ['Chicken wings', '6 wings', 430, 38, 0, 30, 'wings'],
+    ['Chicken nuggets', '6 pieces', 270, 14, 16, 17, 'nuggets'],
+    ['Ground beef', '4 oz cooked', 280, 28, 0, 18, 'beef,minced beef'],
+    ['Steak', '6 oz cooked', 340, 52, 0, 13, 'sirloin,ribeye'],
+    ['Salmon', '4 oz cooked', 235, 25, 0, 14, ''],
+    ['Tuna', '1 can', 150, 33, 0, 1, 'canned tuna'],
+    ['Shrimp', '4 oz cooked', 135, 29, 1, 2, 'prawns'],
+    ['Tilapia', '4 oz cooked', 145, 30, 0, 3, 'white fish,fish'],
+    ['Sardines', '1 can', 190, 22, 0, 11, ''],
+    ['Turkey slices', '2 oz', 60, 10, 2, 1, 'turkey,deli turkey'],
+    ['Ham', '2 oz', 70, 10, 1, 3, ''],
+    ['Bacon', '1 slice', 45, 3, 0, 3, ''],
+    ['Sausage', '1 link', 85, 4, 0, 7, ''],
+    ['Lamb', '4 oz cooked', 290, 28, 0, 19, ''],
+    ['Tofu', '4 oz', 95, 10, 2, 6, ''],
+    ['Black beans', '1 cup', 225, 15, 41, 1, 'beans'],
+    ['Lentils', '1 cup cooked', 230, 18, 40, 1, 'lentil'],
+    ['Chickpeas', '1 cup', 270, 15, 45, 4, 'garbanzo'],
+    ['Hummus', '2 tbsp', 70, 2, 4, 5, ''],
+    ['Falafel', '4 pieces', 230, 9, 22, 12, ''],
+    ['Greek yogurt', '170 g', 100, 17, 6, 1, 'greek yoghurt'],
+    ['Yogurt', '1 cup flavored', 150, 8, 17, 4, 'yoghurt'],
+    ['Whole milk', '1 cup', 150, 8, 12, 8, 'milk'],
+    ['Cheese', '1 oz', 115, 7, 0, 9, 'cheddar,mozzarella'],
+    ['Cottage cheese', '1/2 cup', 110, 12, 4, 5, ''],
+    ['Butter', '1 tbsp', 100, 0, 0, 12, ''],
+    ['Olive oil', '1 tbsp', 120, 0, 0, 14, 'oil'],
+    ['Peanut butter', '2 tbsp', 190, 7, 7, 16, ''],
+    ['Almonds', '1 oz', 165, 6, 6, 14, 'nuts,mixed nuts'],
+    ['Banana', '1 medium', 105, 1, 27, 0, ''],
+    ['Apple', '1 medium', 95, 0, 25, 0, ''],
+    ['Orange', '1', 60, 1, 15, 0, 'clementine'],
+    ['Grapes', '1 cup', 105, 1, 27, 0, ''],
+    ['Strawberries', '1 cup', 50, 1, 12, 0, 'berries'],
+    ['Blueberries', '1 cup', 85, 1, 21, 0, ''],
+    ['Avocado', '1/2', 120, 2, 6, 11, 'guacamole'],
+    ['Dates', '3', 200, 1, 54, 0, 'date'],
+    ['Broccoli', '1 cup', 55, 4, 11, 1, ''],
+    ['Green salad', '2 cups, no dressing', 20, 2, 4, 0, 'salad'],
+    ['Caesar salad', '1 bowl', 360, 8, 14, 30, ''],
+    ['Carrots', '1 cup', 50, 1, 12, 0, 'carrot'],
+    ['Corn', '1 ear', 90, 3, 19, 1, ''],
+    ['Green beans', '1 cup', 45, 2, 10, 0, ''],
+    ['Spinach', '1 cup cooked', 40, 5, 7, 1, ''],
+    ['Plantain', '1 cup fried', 350, 2, 58, 14, 'plantains'],
+    ['Pizza', '1 large slice', 285, 12, 36, 10, 'slice of pizza'],
+    ['Hamburger', '1', 350, 20, 30, 17, 'burger'],
+    ['Cheeseburger', '1', 400, 22, 31, 21, ''],
+    ['Hot dog', '1 with bun', 290, 11, 24, 17, ''],
+    ['Burrito', '1 restaurant', 650, 35, 75, 22, ''],
+    ['Taco', '1', 170, 9, 13, 9, 'tacos'],
+    ['Quesadilla', '1', 530, 30, 40, 27, ''],
+    ['Sandwich', '1', 350, 22, 40, 10, 'sub,hoagie'],
+    ['Gyro', '1', 600, 30, 50, 30, ''],
+    ['Shawarma', '1 wrap', 550, 35, 50, 22, ''],
+    ['Sushi roll', '8 pieces', 255, 9, 38, 7, 'sushi'],
+    ['Chili', '1 cup', 260, 18, 24, 10, ''],
+    ['Chicken noodle soup', '1 cup', 90, 6, 9, 3, 'soup'],
+    ['Harira', '1 bowl', 200, 10, 30, 4, ''],
+    ['Chicken tagine', '1 plate', 450, 35, 25, 22, 'tagine,tajine'],
+    ['Ramen', '1 pack', 380, 8, 52, 14, 'instant noodles'],
+    ['Donut', '1 glazed', 260, 3, 31, 14, 'doughnut'],
+    ['Cookie', '1 large', 200, 2, 27, 10, 'cookies'],
+    ['Chocolate bar', '1', 230, 3, 26, 13, 'chocolate,candy bar'],
+    ['Chips', '1 oz bag', 150, 2, 15, 10, 'crisps'],
+    ['Popcorn', '3 cups', 110, 3, 19, 3, ''],
+    ['Ice cream', '1 cup', 270, 5, 32, 14, ''],
+    ['Protein bar', '1', 200, 20, 22, 7, ''],
+    ['Protein shake', '1 scoop with water', 120, 24, 3, 2, 'whey,protein'],
+    ['Smoothie', '16 oz', 280, 5, 60, 3, ''],
+    ['Orange juice', '1 cup', 110, 2, 26, 0, 'juice,oj'],
+    ['Soda', '12 oz can', 150, 0, 39, 0, 'coke,pepsi,sprite'],
+    ['Sweet tea', '16 oz', 180, 0, 45, 0, ''],
+    ['Latte', '16 oz', 190, 13, 18, 7, ''],
+    ['Beer', '12 oz', 150, 2, 13, 0, ''],
+    ['Wine', '5 oz glass', 125, 0, 4, 0, ''],
+    ['Sports drink', '20 oz', 140, 0, 36, 0, 'gatorade,powerade']
+  ];
+  const norm = s => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const KW = [];
+  COMMON.forEach((r, i) => {
+    new Set([r[0]].concat(r[6] ? r[6].split(',') : []).map(norm).filter(Boolean)).forEach(p => {
+      const v = new Set([p, p.endsWith('s') ? p.replace(/s$/, '') : p + 's', p.replace(/ies$/, 'y'), p.replace(/oes$/, 'o')]);
+      v.forEach(x => KW.push({ i, toks: x.split(' '), len: x.length }));
+    });
+  });
+
+  /** The best match for a phrase: the longest keyword found in it as whole words. */
+  function guessFood(phrase) {
+    const toks = norm(phrase).split(' ').filter(Boolean);
+    let best = null;
+    KW.forEach(k => {
+      for (let s = 0; s + k.toks.length <= toks.length; s++)
+        if (k.toks.every((t, j) => toks[s + j] === t) && (!best || k.len > best.len)) best = k;
+    });
+    if (!best) return null;
+    const r = COMMON[best.i];
+    return { name: r[0], portion: r[1], kcal: r[2], p: r[3], c: r[4], f: r[5] };
+  }
+
+  root.COMMON_FOODS = COMMON; root.guessFood = guessFood;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
