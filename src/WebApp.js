@@ -98,7 +98,7 @@ function num_(v) { return (v === '' || v === null || isNaN(v)) ? null : Number(v
 // separate inbox project, so that one part is always read fresh.
 const CACHE_TTL = 21600;            // seconds (6 hours, the most CacheService allows)
 const CACHE_CHUNK = 30000;
-const CACHE_SHAPE = 'app10';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
+const CACHE_SHAPE = 'app11';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
 function cache_() { return CacheService.getScriptCache(); }
 function bumpCache_() { cache_().put('gen', String(Date.now()), CACHE_TTL); }
 function cacheGet_(key) {
@@ -162,14 +162,15 @@ function buildAppData_(dateKey) {
   dateKey = dateKey || today;
 
   const daily = ss.getSheetByName('Daily Log');
-  const dv = daily.getRange(2, 1, daily.getLastRow() - 1, Math.min(19, daily.getMaxColumns())).getValues();
+  const dv = daily.getRange(2, 1, daily.getLastRow() - 1, Math.min(20, daily.getMaxColumns())).getValues();
   let entry = null;
-  const series = [];
+  const series = [], creaDays = [];
   dv.forEach(r => {
     if (!(r[0] instanceof Date)) return;
     const k = key_(r[0], tz);
     if (k === dateKey) entry = { date: k, weight: num_(r[1]), sleep: num_(r[2]), energy: num_(r[3]),
-      protein: r[4], meals: num_(r[5]), water: r[6], notes: r[7], mealsDetail: String(r[11] || ''), hr: num_(r[16]), mind: num_(r[17]) || 0, stretch: num_(r[18]) || 0 };
+      protein: r[4], meals: num_(r[5]), water: r[6], notes: r[7], mealsDetail: String(r[11] || ''), hr: num_(r[16]), mind: num_(r[17]) || 0, stretch: num_(r[18]) || 0, creatine: num_(r[19]) || 0 };
+    if (k <= today && num_(r[19]) > 0) creaDays.push(k);
     if (k <= today && (r[1] !== '' || r[2] !== '' || num_(r[12]) > 0 || r[16] !== '' || num_(r[17]) > 0 || num_(r[18]) > 0)) series.push({ m: num_(r[17]) || null, f: num_(r[18]) || null, p: num_(r[13]) || null, wo: num_(r[14]) || null, d: k, w: num_(r[1]), s: num_(r[2]), wa: num_(r[8]), k: num_(r[12]) || null, hr: num_(r[16]) });
   });
 
@@ -210,7 +211,7 @@ function buildAppData_(dateKey) {
   const since = Utilities.formatDate(new Date(Date.now() - 112 * 86400000), tz, 'yyyy-MM-dd');
   const wlog = wv.map(r => [key_(r[0], tz), String(r[1] || ''), String(r[2]), num_(r[3]), String(r[4] || ''), num_(r[5])]).filter(r => r[0] >= since);
   return { today, dateKey, entry, series: series.slice(-120), weekly, targets, last, wlog,
-    next: nextWorkout_(Number(Utilities.formatDate(new Date(), tz, 'u')), lastLetter), workoutInfo: WORKOUT_INFO, lastLetter, lastWorkoutDate: lastDate, lastSession, workouts: WORKOUTS, projects: PROJECTS, calCheck: cal, profile: CONFIG.PROFILE || null, food, activity, chores, tests, sport, busy, trophies, stretches: STRETCHES, routines: STRETCH_ROUTINES, videos: VIDEOS, name: CONFIG.NAME || '' };
+    next: nextWorkout_(Number(Utilities.formatDate(new Date(), tz, 'u')), lastLetter), workoutInfo: WORKOUT_INFO, lastLetter, lastWorkoutDate: lastDate, lastSession, workouts: WORKOUTS, projects: PROJECTS, calCheck: cal, profile: CONFIG.PROFILE || null, food, activity, chores, tests, sport, busy, trophies, creatine: { days: creaDays.slice(-120), dose: CONFIG.CREATINE_G || 5 }, stretches: STRETCHES, routines: STRETCH_ROUTINES, videos: VIDEOS, name: CONFIG.NAME || '' };
 }
 
 /* ---------- Busy-week mode: { since, until, ended } in the script properties (one small value, no Sheet needed) ---------- */
@@ -274,6 +275,24 @@ function addMindful(dateKey, minutes) { return addMinutes_(dateKey, minutes, 18,
 
 /** Add (or remove) stretching minutes for a day. Stored in Daily Log column S. */
 function addStretch(dateKey, minutes) { return addMinutes_(dateKey, minutes, 19, 'Stretch min'); }
+
+/** Log (grams > 0) or clear (0) the day's creatine. Stored in Daily Log column T, in grams. */
+function setCreatine(dateKey, grams) {
+  const g = num_(grams);
+  if (g === null || g < 0 || g > 20) throw new Error('Creatine should be between 0 and 20 g');
+  const ss = ss_(), tz = ss.getSpreadsheetTimeZone(), sh = ss.getSheetByName('Daily Log');
+  const col = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+  const i = col.findIndex(r => r[0] instanceof Date && key_(r[0], tz) === dateKey);
+  if (i < 0) throw new Error('That date is not in the Daily Log: ' + dateKey);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (sh.getMaxColumns() < 20) sh.insertColumnsAfter(sh.getMaxColumns(), 20 - sh.getMaxColumns());
+    if (sh.getRange(1, 20).getValue() === '') sh.getRange(1, 20).setValue('Creatine g').setFontWeight('bold');
+    sh.getRange(i + 2, 20).setValue(g > 0 ? g : '');
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return freshAppData_(dateKey);
+}
 
 /** Shared by Calm and Flexibility: add minutes to one Daily Log cell. The lock stops two quick taps from overwriting each other. */
 function addMinutes_(dateKey, minutes, colNo, header) {

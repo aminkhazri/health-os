@@ -18,6 +18,7 @@
 <?!= include('Career'); ?>
 <?!= include('Cooldown'); ?>
 <?!= include('Busy'); ?>
+<?!= include('Creatine'); ?>
 <?!= include('Protein'); ?>
 <?!= include('Trophies'); ?>
 <?!= include('Recovery'); ?>
@@ -522,7 +523,7 @@
   .qs-panel { width: min(100%, 560px); background: #161b23; border: 1px solid var(--border); border-bottom: 0; border-radius: 26px 26px 0 0; padding: 12px 18px calc(110px + env(safe-area-inset-bottom)); animation: qsUp .24s cubic-bezier(.2,.9,.3,1.1); }
   .qs-grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--border); margin: 0 auto 12px; }
   .qs-panel h2 { margin: 0 0 12px; }
-  .qs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .qs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .qs-grid .qs-wide { grid-column: 1 / -1; min-height: 64px; }
   .qs-grid button { min-height: 84px; border-radius: 16px; border: 1px solid var(--border); background: #1f2630; color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 600;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
   .qs-grid b { font-family: var(--display); font-size: 22px; font-weight: 800; color: var(--lime); letter-spacing: .02em; }
@@ -714,7 +715,8 @@
   .obj-top { display: flex; align-items: center; gap: 10px; margin: -2px 0 10px; } .obj-top span { font-weight: 800; font-size: 14px; }
   .obj-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; } .obj-bar i { display: block; height: 100%; width: 0; background: var(--lime); border-radius: 4px; transition: width .5s cubic-bezier(.2,.8,.2,1); }
   .obj-grid { display: flex; flex-direction: column; gap: 8px; }
-  .obj4, .obj2 { display: grid; gap: 8px; margin: 0; } .obj4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .obj2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .obj4, .obj2 { display: grid; gap: 8px; margin: 0; } .obj4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .obj2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .crea-line { margin: 8px 0 0; font-size: 12px; color: var(--text-secondary); } .crea-line b { color: var(--lime); font-weight: 700; }
   .obj-grid .chip { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 70px; padding: 6px 2px;
     border-radius: 14px; background: #141a21; border: 1px solid var(--border); color: var(--text-secondary); font-size: 12px; font-weight: 700; box-shadow: none; }
   .obj-grid .chip i { font-style: normal; font-size: 22px; filter: grayscale(.8); opacity: .65; }
@@ -831,9 +833,11 @@
         <div class="chips obj2">
           <button class="chip" id="prot" onclick="tog(this)"><i>💪</i>Protein ~150 g</button>
           <button class="chip" id="water" onclick="tog(this)"><i>💧</i>Water ~125 oz</button>
+          <button class="chip" id="crea" onclick="togCreatine()" aria-label="Creatine taken today"><i>💊</i>Creatine 5 g</button>
         </div>
       </div>
-      <p class="muted" style="margin:8px 0 0;font-size:12px">These tick themselves as you log food and drinks. Tap one to mark it yourself.</p>
+      <p class="crea-line" id="creaLine"></p>
+      <p class="muted" style="margin:8px 0 0;font-size:12px">These tick themselves as you log food and drinks. Tap one to mark it yourself. Creatine saves the moment you tap it.</p>
       </div></div>
     </div>
     <div class="card fold" data-fold="chores">
@@ -956,6 +960,7 @@
       <button onclick="qlGo('sport')"><b>GAME</b>Game or run</button>
       <button onclick="qlGo('stretch')"><b>FLEX</b>Stretch</button>
       <button onclick="qlGo('calm')"><b>CALM</b>Breathe 1 min</button>
+      <button onclick="qlGo('creatine')" class="qs-wide"><b>5 G</b>Creatine taken</button>
     </div>
   </div>
 </div>
@@ -1136,6 +1141,7 @@ function renderToday() {
   const md = e.mealsDetail || '';
   $('meals').innerHTML = MEALS.map(([c,l]) => `<button class="chip ${md.includes(c)?'on':''}" data-c="${c}" onclick="tog(this)"><i>${{ B: '🍳', L: '🥪', S: '🍎', D: '🍽️' }[c] || '🍴'}</i>${l}</button>`).join('');
   $('prot').classList.toggle('on', e.protein === 'Y'); $('water').classList.toggle('on', e.water === 'Y');
+  renderCreatine();
   $('saveDay').disabled = false;
   renderFood();
 }
@@ -1572,7 +1578,7 @@ function renderFolds() {
     $('sum-vitals').textContent = `🔥 ${n(T.kcal / (D.targets.calories || 1) * 100)}% · 💧 ${n(T.w)}/${G.water} oz · 👟 ${n((A.day || {}).st)} · 🧘 ${e.mind || 0}/${D.targets.mindful || 10} · 🤸 ${e.stretch || 0}/${D.targets.stretch || 5}`
       + (T.caf > G.caffeine ? ' · ⚡ over' : '');
   }
-  const chips = [...document.querySelectorAll('#meals .chip'), $('prot'), $('water')], done = chips.filter(c => c.classList.contains('on'));
+  const chips = [...document.querySelectorAll('#meals .chip'), $('prot'), $('water'), $('crea')], done = chips.filter(c => c.classList.contains('on'));
   const label = c => { const ic = c.querySelector('i'); return (ic ? c.textContent.replace(ic.textContent, '') : c.textContent).replace(/\s*~.*$/, '').trim(); };
   const left = chips.filter(c => !c.classList.contains('on')).map(label);
   $('sum-goals').textContent = `${done.length} of ${chips.length} done` + (left.length ? ' · left: ' + left.join(', ') : ' ✓');
@@ -1943,6 +1949,14 @@ function qlGo(what) {
   else if (what === 'sport') { show('work'); SP.open = true; SP.eff = null; renderSport(); setTimeout(() => $('sportCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
   else if (what === 'stretch') show('str');
   else if (what === 'calm') { ensureAudio(); breathe(1); }
+  else if (what === 'creatine') {
+    const C = D.creatine || { days: [], dose: 5 };
+    if (C.days.includes(D.today)) return toast('💊 Already logged today');
+    lastTap = { x: innerWidth / 2, y: innerHeight - 140, el: null };
+    if (curDate === D.today) return togCreatine();
+    toast(`💊 ${C.dose} g creatine logged for today`);   // looking at another day: log today's, then open today
+    google.script.run.withSuccessHandler(() => load(D.today)).withFailureHandler(opFail).setCreatine(D.today, C.dose);
+  }
 }
 // ---------- Readiness: how hard to train today, from this morning's sleep, energy and resting heart rate (see Ready.html) ----------
 let RD = null;   // today's reading, used by the Workout tab and the guided player
@@ -2331,7 +2345,29 @@ function undoDrink(name) {
 }
 function syncChecklist() { const e = D.entry || {}, md = e.mealsDetail || '';
   [...$('meals').children].forEach(b => b.classList.toggle('on', md.includes(b.dataset.c)));
-  $('prot').classList.toggle('on', e.protein === 'Y'); $('water').classList.toggle('on', e.water === 'Y'); }
+  $('prot').classList.toggle('on', e.protein === 'Y'); $('water').classList.toggle('on', e.water === 'Y'); renderCreatine(); }
+// ---------- Creatine: one tap a day, saved straight away (see Creatine.html) ----------
+function renderCreatine() {
+  const e = D.entry || {}, C = D.creatine || { days: [], dose: 5 };
+  $('crea').classList.toggle('on', (e.creatine || 0) > 0);
+  const s = creatineStreak(C.days, D.today), ln = $('creaLine');
+  if (!ln) return;
+  if (curDate !== D.today) { ln.textContent = (e.creatine || 0) > 0 ? `💊 ${e.creatine} g creatine logged this day` : ''; return; }
+  ln.innerHTML = s.streak ? `💊 Creatine streak: <b>${s.streak} day${s.streak === 1 ? '' : 's'}</b> · ${s.last30} of the last 30 days` + (s.today ? '' : ' · not taken yet today')
+    : (s.last30 ? `💊 ${s.last30} of the last 30 days · take today's ${C.dose} g to start a new streak` : `💊 Tap Creatine after your ${C.dose} g to start a streak`);
+}
+function togCreatine() {
+  const C = D.creatine = D.creatine || { days: [], dose: 5 };
+  D.entry = D.entry || {};
+  const on = !((D.entry.creatine || 0) > 0), g = on ? C.dose : 0;
+  D.entry.creatine = g;
+  C.days = C.days.filter(d => d !== curDate); if (on && curDate <= D.today) C.days.push(curDate);
+  renderCreatine(); liveRender();
+  if (on) { lastTap = lastTap || { x: innerWidth / 2, y: innerHeight / 2, el: null }; reward(`+${g} g creatine`); toast(`💊 ${g} g creatine logged`); }
+  else toast('Creatine removed for this day');
+  begin();
+  google.script.run.withSuccessHandler(settle).withFailureHandler(opFail).setCreatine(curDate, g);
+}
 // ---------- Your calorie needs: worked out from your own weight trend and what you log (see Energy.html) ----------
 function renderNeeds(t) {
   const el = $('calTxt'); if (!el) return;

@@ -1,0 +1,27 @@
+<script>
+/**
+ * Creatine log: one tap a day for 5 g of creatine monohydrate.
+ * Pure functions (no DOM, no Google services), unit-tested in Node (tests/creatine.test.js).
+ *
+ * Creatine works by keeping the muscles topped up, so what matters is taking it every day, not the time of day.
+ * The streak counts days in a row with a dose logged. If today isn't logged yet, the streak still counts up to
+ * yesterday, so it doesn't look broken in the morning before you've taken it.
+ */
+(function (root) {
+  function addDays(key, n) {
+    const d = new Date(key + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  /** days: date keys ('yyyy-MM-dd') with a dose logged. Returns { streak, today, last7, last30 }. */
+  function creatineStreak(days, today) {
+    const set = new Set(days || []);
+    const took = set.has(today);
+    let streak = 0, d = took ? today : addDays(today, -1);
+    while (set.has(d)) { streak++; d = addDays(d, -1); }
+    let last7 = 0, last30 = 0;
+    for (let i = 0; i < 30; i++) { if (set.has(addDays(today, -i))) { last30++; if (i < 7) last7++; } }
+    return { streak, today: took, last7, last30 };
+  }
+  root.creatineStreak = creatineStreak;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
