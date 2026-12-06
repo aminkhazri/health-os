@@ -57,3 +57,8 @@ test('last season does not count', () => {
   const x = seasonXP({ series: [{ d: '2026-11-10', s: 8 }] }, T);
   assert.equal(x.xp, 0); assert.equal(x.level, 1);
 });
+
+test('bonus days add XP', () => {
+  const x = plain(seasonXP({ series: [], bonus: [{ d: T, pts: 40, what: 'Busy-week minimum' }] }, T));
+  assert.equal(x.xp, 40); assert.equal(x.todayItems[0][0], 'Busy-week minimum');
+});

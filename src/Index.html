@@ -17,6 +17,7 @@
 <?!= include('Weekly'); ?>
 <?!= include('Career'); ?>
 <?!= include('Cooldown'); ?>
+<?!= include('Busy'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -649,6 +650,21 @@
   .cool-steps li.soft { color: var(--text-secondary); } .cool-steps li > span:first-of-type { flex: 1; }
   .cool-steps .d { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
   .cool-steps .demo { margin: 0; }
+  .busy-card { border: 1px solid rgba(255,154,74,.5); border-radius: 20px; padding: 14px; margin-bottom: 12px; background: linear-gradient(180deg, rgba(255,154,74,.10), transparent 70%), #141a21; }
+  .busy-card.back { border-color: rgba(45,212,191,.5); background: linear-gradient(180deg, rgba(45,212,191,.10), transparent 70%), #141a21; }
+  .bc-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; } .bc-h b { font-size: 17px; } .bc-h span { font-size: 12px; color: var(--text-secondary); }
+  .bc-sub { font-size: 13px; color: var(--text-secondary); margin: 6px 0 10px; line-height: 1.4; }
+  .bc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .bc-i { display: flex; gap: 8px; align-items: flex-start; padding: 9px; border-radius: 12px; background: #1a2029; border: 1px solid var(--border); }
+  .bc-i i { width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%; border: 2px solid #4b5563; font-style: normal; font-weight: 900; font-size: 13px; color: #0e1217; display: flex; align-items: center; justify-content: center; }
+  .bc-i.on { border-color: rgba(184,242,62,.45); } .bc-i.on i { background: var(--lime); border-color: var(--lime); }
+  .bc-i b { display: block; font-size: 13px; } .bc-i span { font-size: 11px; color: var(--text-muted); }
+  .bc-row { display: flex; gap: 8px; margin-top: 10px; } .bc-row .btn2 { flex: 1; margin: 0; }
+  .bc-row .btn2.confirm { background: var(--warn); color: #000; border-color: var(--warn); }
+  .busy-link { display: block; width: 100%; margin: -2px 0 12px; padding: 10px; border: 1px dashed var(--border); border-radius: 14px; background: none; color: var(--text-secondary); font: inherit; font-size: 14px; }
+  .busy-pick { margin: -4px 0 12px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: #141a21; }
+  .busy-card .busy-pick { margin: 10px 0 0; }
+  .bp-chips { display: flex; gap: 6px; margin: 10px 0 4px; } .bp-chips .chip { flex: 1; padding: 9px 4px; font-size: 13px; } .bp-chips .chip::before { content: none; }
 </style>
 </head>
 <body>
@@ -1096,7 +1112,7 @@ function renderWorkout() {
     const L = D.last[ex], tg = WI.targets[ex] || (P && P.targets[ex]);
     const goal = tg ? `<b>Goal ${tg}</b> · ` : '', tgSets = (String(tg || '').match(/^(\d+)\s*(?:×|rounds)/) || [])[1];
     const hint = goal + (L ? `Last: ${L.sets ?? '?'}×${L.reps || '?'}${L.weight ? ' @ ' + L.weight + ' lb' : ''} (${fmtDate(L.date)})` : P ? 'first time, start easy' : 'first time, pick a light weight');
-    const C = easeCoach(coachNext(ex, tg, historyOf(ex, D.wlog), isHold(ex) || /\d\s*s\b/.test(tg || '')), RD && RD.level), wNext = C.w != null ? C.w : (L && L.weight != null ? L.weight : '');
+    const C = easeCoach(coachNext(ex, tg, historyOf(ex, D.wlog), isHold(ex) || /\d\s*s\b/.test(tg || '')), coachLevel()), wNext = C.w != null ? C.w : (L && L.weight != null ? L.weight : '');
     return `<div class="slot"><div class="ex card slide" data-ex="${ex.replace(/"/g,'&quot;')}">
       <div class="slide-n">${i + 1} of ${list.length}</div>
       <div class="exhead"><div class="name">${ex}${isHold(ex) ? ' <span class="hold-tag">HOLD</span>' : ''}</div><button class="demo" data-v="${esc(ex)}" onclick="demo(this.dataset.v)">▶ Demo</button><button class="check" onclick="exDone(this)" aria-label="Done"></button></div>
@@ -1596,8 +1612,10 @@ function renderWeek(id) {
   const el = $(id); if (!el || !D) return;
   const sess = sportSessions();
   const L = trainingLoad(sess.concat(gymSessions(D.wlog, D.projects)), D.today);
-  const R = weekReview({ series: D.series, wlog: D.wlog, projects: D.projects, sport: D.sport || [], steps: (D.activity || {}).series || [],
-    targets: D.targets, proteinGoal: ((D.food && D.food.targets) || {}).protein || 150, testsDue: testSummary(D.tests || [], D.today).due, loadZone: L.zone }, D.today);
+  const W0 = reviewWeek(D.today), busyWk = [0, 1, 2, 3, 4, 5, 6].some(i => inBusy(D.busy, addDays(W0.start, i)));
+  const projs = Object.assign({}, D.projects); if (busyWk) delete projs.Quick;   // in a busy week, Anywhere 15 counts as a workout
+  const R = weekReview({ series: D.series, wlog: D.wlog, projects: projs, sport: D.sport || [], steps: (D.activity || {}).series || [],
+    targets: busyWk ? Object.assign({}, D.targets, { workouts: 2 }) : D.targets, proteinGoal: ((D.food && D.food.targets) || {}).protein || 150, testsDue: testSummary(D.tests || [], D.today).due, loadZone: L.zone }, D.today);
   const N = R.now, P = R.prev, t = D.targets, f = R.focus;
   const arrow = (a, b) => a == null || b == null || a === b ? '' : ` <span class="${a > b ? 'lt-up' : 'lt-down'}" style="font-size:11px">${a > b ? '▲' : '▼'}</span>`;   // compared with the week before
   const tile = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
@@ -1645,12 +1663,68 @@ function renderCool() {
     <p class="muted" style="font-size:12px;margin:8px 0 0">Gentle holds of about 30 seconds while your muscles are warm: ease in until you feel a stretch, never pain, and breathe slowly. The minutes count toward your Flex bar.</p>
     <button class="primary" onclick="startStretch('cool')">▶ Start cool-down</button>`;
 }
+// ---------- Busy-week mode (see Busy.html). The window is stored on the server, so it survives reloads. ----------
+let BUSY_PICK = false;
+function coachLevel() {
+  const bs = D ? busyState(D.busy, D.today) : {};
+  return bs.active || bs.returning ? 'easy' : (RD && RD.level);   // busy weeks and the week after: hold weights, don't add
+}
+/** Everything the minimum-day check needs for one date. Today uses what's on screen. */
+function busyDay(k) {
+  const x = (D.series || []).find(r => r.d === k) || {}, isToday = k === D.today && curDate === D.today;
+  const sess = new Set((D.wlog || []).filter(r => r[0] === k).map(r => r[1])).size;
+  const sport = (D.sport || []).filter(r => r[0] === k).reduce((a, r) => a + (Number(r[2]) || 0), 0);
+  const st = ((D.activity || {}).series || []).find(r => r.d === k);
+  const e = D.entry || {};
+  return { logged: isToday ? !!(e.weight || e.sleep || e.energy || e.hr) || !!x.d : !!x.d,
+    sleep: isToday ? (Number($('s') && $('s').value) || e.sleep || x.s) : x.s,
+    protein: isToday && D.food ? D.food.totals.p : x.p,
+    sessionMin: sess * 15 + sport, steps: isToday && (D.activity || {}).day ? D.activity.day.st : st && st.st };
+}
+function busyBonus() {
+  if (!D.busy || !D.busy.since) return [];
+  const out = []; let k = D.busy.since;
+  for (let i = 0; i < 120 && k <= D.today; i++, k = addDays(k, 1)) if (inBusy(D.busy, k) && minimumDay(busyDay(k)).met) out.push({ d: k, pts: 40, what: 'Busy-week minimum' });
+  return out;
+}
+function busyHTML(BS) {
+  if (BS.active) {
+    const m = minimumDay(busyDay(D.today));
+    return `<div class="busy-card"><div class="bc-h"><b>⚡ Busy-week mode</b><span>until ${fmtDate(BS.until, { weekday: 'short', month: 'short', day: 'numeric' })} · ${BS.daysLeft} day${BS.daysLeft === 1 ? '' : 's'} left</span></div>
+      <div class="bc-sub">Today's minimum: ${m.done} of 4${m.met ? ' · met ✓ +40 XP' : ''}. Hit these and the day counts, however hectic it gets.</div>
+      <div class="bc-grid">${m.items.map(i => `<div class="bc-i${i.done ? ' on' : ''}"><i>${i.done ? '✓' : ''}</i><div><b>${esc(i.label)}</b><span>${esc(i.sub)}</span></div></div>`).join('')}</div>
+      <div class="bc-row"><button class="btn2" onclick="BUSY_PICK=!BUSY_PICK;renderHome()">Change end date</button><button class="btn2" id="busyEnd" onclick="busyEnd(this)">End now</button></div>
+      ${BUSY_PICK ? busyPicker() : ''}</div>`;
+  }
+  if (BS.returning) return `<div class="busy-card back"><div class="bc-h"><b>👋 Welcome back</b><span>${BS.easeLeft} day${BS.easeLeft === 1 ? '' : 's'} of easing in</span></div>
+    <div class="bc-sub">Busy week done. For the next ${BS.easeLeft} day${BS.easeLeft === 1 ? '' : 's'} the coach keeps your weights where they were, so your body can catch up. Then it starts adding again.</div></div>`;
+  return '';
+}
+function busyPicker() {
+  const opts = [[3, '3 days'], [7, '1 week'], [14, '2 weeks'], [28, '4 weeks']];
+  return `<div class="busy-pick"><div class="muted" style="font-size:13px">For moving days, travel or crunch weeks. Your plan shrinks to a minimum: check-in, 15 minutes of movement, ${BUSY.PROTEIN_MIN} g protein and 7 h sleep. Your streak and XP keep going.</div>
+    <div class="bp-chips">${opts.map(([n, l]) => `<button class="chip" onclick="$('busyUntil').value=addDays(D.today, ${n - 1})">${l}</button>`).join('')}</div>
+    <div class="row"><div><label class="f" for="busyUntil">Last busy day</label><input id="busyUntil" type="date" min="${D.today}" value="${(D.busy && busyState(D.busy, D.today).active) ? D.busy.until : addDays(D.today, 6)}"></div></div>
+    <button class="primary" id="busyGo" onclick="busyStart()">${busyState(D.busy, D.today).active ? 'Save end date' : 'Start busy-week mode'}</button></div>`;
+}
+function busyStart() {
+  const until = $('busyUntil').value;
+  if (!until || until < D.today) return toast('Pick a date from today on');
+  $('busyGo').disabled = true; $('busyGo').textContent = 'Saving…';
+  google.script.run.withSuccessHandler(d => { D = d; saveCache(); BUSY_PICK = false; render(); toast('⚡ Busy-week mode on until ' + fmtDate(until)); })
+    .withFailureHandler(e => { $('busyGo').disabled = false; fail(e); }).setBusy(until, curDate);
+}
+function busyEnd(btn) {
+  if (!btn.classList.contains('confirm')) { btn.classList.add('confirm'); btn.textContent = 'Tap again to end'; setTimeout(() => { if (btn.isConnected) { btn.classList.remove('confirm'); btn.textContent = 'End now'; } }, 4000); return; }
+  btn.disabled = true;
+  google.script.run.withSuccessHandler(d => { D = d; saveCache(); render(); toast('Back to the full plan 👋'); }).withFailureHandler(fail).setBusy('', curDate);
+}
 // ---------- Home hub: rings, up next, player card (Career.html) and quick log ----------
 let PC_SEL = null;
 function careerNow() {
   const tests = testSummary(D.tests || [], D.today), A = D.activity || {};
   const I = { series: D.series, wlog: D.wlog, projects: D.projects, sport: D.sport || [], tests, testRows: D.tests || [], steps: A.series || [], stepGoal: A.stepGoal || 8000,
-    proteinGoal: ((D.food && D.food.targets) || {}).protein || 150 };
+    proteinGoal: ((D.food && D.food.targets) || {}).protein || 150, bonus: busyBonus() };
   return { card: playerCard(I, D.today), xp: seasonXP(I, D.today), tests };
 }
 function renderHome() {
@@ -1668,7 +1742,12 @@ function renderHome() {
   const [y, m, d] = D.today.split('-').map(Number), dow = new Date(y, m - 1, d).getDay() || 7;
   const WI = D.workoutInfo || { names: {}, day: {} }, planned = (WI.day || {})[dow], trained = D.lastWorkoutDate === D.today, names = WI.names || {};
   let up;
-  if (planned && !trained) {
+  const BS = busyState(D.busy, D.today), anyToday = (D.wlog || []).some(r => r[0] === D.today);
+  if (BS.active && !anyToday) {
+    up = `<div class="upnext"><div class="k">Busy-week plan · today</div><div class="t">⚡ Anywhere 15</div>
+      <div class="s">5 bodyweight moves, 3 rounds, about 15 min. No equipment, any floor.</div>
+      <div class="row2"><button class="go" onclick="startPlanned('Quick')">▶ Start session</button><button class="alt" onclick="letter='Quick';show('work');renderWorkout()">See moves</button></div></div>`;
+  } else if (planned && !trained) {
     const ex = (D.workouts || {})[planned] || [];
     up = `<div class="upnext"><div class="k">Up next · today</div><div class="t">${esc(planned)} · ${esc(names[planned] || 'Workout')}</div>
       <div class="s">${ex.length ? ex.length + ' moves · about 45 min' : 'About 45 min'}${rd && rd.level === 'easy' ? ' · easy day: hold the weights' : ''}</div>
@@ -1685,7 +1764,7 @@ function renderHome() {
   const tip = sel.k === card.weakest.k && !PC_SEL ? `Weakest stat: <b>${sel.name}</b>. ${esc(sel.how)}` : `<b>${sel.name} ${sel.v}</b>. ${esc(sel.how)}${sel.tested ? '' : ' Do test day to unlock your real rating.'}`;
   const pct = Math.round(X.into / X.span * 100);
   const today = X.todayItems.length ? X.todayItems.map(([w, p]) => `${esc(w)} +${p}`).join(' · ') : 'Log anything today to earn XP';
-  el.innerHTML = `<div class="rings">${rings}</div>${up}
+  el.innerHTML = `${busyHTML(BS)}<div class="rings">${rings}</div>${up}${BS.active || BS.returning ? '' : `<button class="busy-link" onclick="BUSY_PICK=!BUSY_PICK;renderHome()">${BUSY_PICK ? 'Close' : '⚡ Busy week coming? Switch to the minimum plan'}</button>${BUSY_PICK ? busyPicker() : ''}`}
     <div class="pcard" id="pcard"><div class="pc-top">
       <div class="pc-ovr"><b>${card.ovr}</b><span>OVR</span><em>CM</em></div>
       <div class="pc-main"><div class="pc-name">${esc(D.name || 'Player')}</div><div class="pc-sub">Season ${X.season.n} · week ${X.season.week} of 12${card.untested ? ` · ${card.untested} stats need a test` : ''}</div>

@@ -1,0 +1,53 @@
+<script>
+/**
+ * Busy-week mode: a minimum plan for moving days, travel and crunch weeks, so the habit survives.
+ * Pure functions (no DOM, no Google services), unit-tested in Node (tests/busy.test.js).
+ *
+ * The minimum day (all four = the day counts as met, worth XP):
+ *   check-in logged · 15 minutes of movement (any session, a game or run of 10+ min, or 7,000+ steps)
+ *   120 g protein · 7 h sleep
+ * After the mode ends there's a 7-day "ease back" week: the coach keeps weights where they were.
+ */
+(function (root) {
+  const toUTC = k => Date.UTC(+k.slice(0, 4), k.slice(5, 7) - 1, +k.slice(8, 10));
+  const daysBetween = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 86400000);
+  const addDays = (k, n) => new Date(toUTC(k) + n * 86400000).toISOString().slice(0, 10);
+  const PROTEIN_MIN = 120, SLEEP_MIN = 7, STEPS_MIN = 7000, EASE_DAYS = 7;
+
+  /** busy: { since, until, ended } or null. Returns { active, since, until, daysLeft, returning, easeLeft }. */
+  function busyState(busy, todayKey) {
+    const out = { active: false, since: null, until: null, daysLeft: 0, returning: false, easeLeft: 0 };
+    if (!busy || !busy.since || !busy.until) return out;
+    out.since = busy.since; out.until = busy.until;
+    const end = busy.ended || addDays(busy.until, 1);   // first normal day
+    if (todayKey >= busy.since && todayKey < end) { out.active = true; out.daysLeft = daysBetween(todayKey, busy.until) + 1; return out; }
+    const back = daysBetween(end, todayKey);
+    if (todayKey >= end && back < EASE_DAYS) { out.returning = true; out.easeLeft = EASE_DAYS - back; }
+    return out;
+  }
+
+  /** True when a date falls inside the busy window (for XP and the weekly coach). */
+  function inBusy(busy, dateKey) {
+    if (!busy || !busy.since || !busy.until) return false;
+    const end = busy.ended || addDays(busy.until, 1);
+    return dateKey >= busy.since && dateKey < end;
+  }
+
+  /** day: { logged, sleep, protein, sessionMin, steps } → { items: [{ k, label, done, sub }], done, met } */
+  function minimumDay(day) {
+    const d = day || {};
+    const moved = (d.sessionMin || 0) >= 10 || (d.steps || 0) >= STEPS_MIN;
+    const items = [
+      { k: 'checkin', label: 'Morning check-in', done: !!d.logged, sub: d.logged ? 'logged' : 'weight, sleep, energy' },
+      { k: 'move', label: '15 min of movement', done: moved, sub: moved ? 'done' : 'Anywhere 15, a game, or 7,000 steps' },
+      { k: 'protein', label: PROTEIN_MIN + ' g protein', done: (d.protein || 0) >= PROTEIN_MIN, sub: Math.round(d.protein || 0) + ' g so far' },
+      { k: 'sleep', label: SLEEP_MIN + ' h sleep', done: (d.sleep || 0) >= SLEEP_MIN, sub: d.sleep ? d.sleep + ' h last night' : 'not logged' }
+    ];
+    const done = items.filter(i => i.done).length;
+    return { items, done, met: done === items.length };
+  }
+
+  root.BUSY = { PROTEIN_MIN, STEPS_MIN, EASE_DAYS };
+  root.busyState = busyState; root.inBusy = inBusy; root.minimumDay = minimumDay;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>

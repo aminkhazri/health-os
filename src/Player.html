@@ -82,7 +82,7 @@ function gwStart() {
   const list = cards.map(card => {
     const ex = card.dataset.ex, tg = gwTarget(ex), P = gwParse(ex, tg), L = D.last[ex] || {};
     const lastReps = String(L.reps || '').split(/[^0-9.]+/).map(Number).filter(x => x > 0);
-    const C = easeCoach(coachNext(ex, tg, historyOf(ex, D.wlog), P.hold), typeof RD !== 'undefined' && RD && RD.level);   // what to aim for today, from your last sessions (held back on an easy day)
+    const C = easeCoach(coachNext(ex, tg, historyOf(ex, D.wlog), P.hold), typeof coachLevel === 'function' ? coachLevel() : (typeof RD !== 'undefined' && RD && RD.level));   // what to aim for today, from your last sessions (held back on an easy day)
     return Object.assign({ ex, tg, card, L, lastReps, C, done: [], sets0: P.sets }, P);
   });
   ensureAudio(); keepAwake(true);

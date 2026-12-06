@@ -17,6 +17,7 @@
  * always about the current block of training. Points (per day unless noted):
  *   check-in logged 20 · 7 h+ sleep 20 · protein goal 40 · calm or stretch 10 + 2/min (max 30 each)
  *   steps goal 20 · main workout 100 · project session 50 · game or cardio 30 + min/2 (max 120) · test day 250
+ *   busy-week minimum met 40 (passed in as bonus days)
  * Level L is reached at 25 × L × (L − 1) XP: level 2 at 50, 5 at 500, 10 at 2,250, 20 at 9,500.
  */
 (function (root) {
@@ -100,6 +101,7 @@
     sessionsOf(I.wlog, I.projects).forEach(s => add(s.d, s.project ? 50 : 100, s.project ? 'Project session' : 'Workout'));
     (I.sport || []).forEach(r => add(r[0], Math.min(120, 30 + (Number(r[2]) || 0) / 2), r[1] || 'Cardio'));
     [...new Set((I.testRows || []).map(r => String(r[0]).slice(0, 10)))].forEach(d => add(d, 250, 'Test day'));
+    (I.bonus || []).forEach(b => add(b.d, b.pts, b.what));   // e.g. busy-week minimum met
     const sum = d => (byDay[d] || []).reduce((a, x) => a + x[1], 0);
     const xp = Object.keys(byDay).reduce((a, d) => a + sum(d), 0);
     let level = 1; while (25 * (level + 1) * level <= xp) level++;

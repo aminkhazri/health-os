@@ -45,6 +45,10 @@ const STRETCHES = {
   'Skater hop and stick': 'Hop sideways from one foot to the other like a speed skater. Land softly on the ball of the foot, knee over the toes and never caving inward, and hold the landing still for 2 seconds.',
   'Single-leg squat to chair': 'Stand on one leg in front of a chair. Sit back slowly until you touch the seat, then stand up on the same leg. Keep the knee in line with your toes. Use a higher seat if it is too hard.',
   'Single-leg balance reach': 'Stand on one leg with the knee slightly bent. Reach the other foot forward, out to the side and behind, touching the floor lightly, without losing balance. Barefoot is harder.',
+  // Anywhere 15 project (busy weeks): cues show in their Demo panel
+  'Bodyweight squat': 'Feet shoulder-width, toes slightly out. Sit your hips back and down until thighs are about parallel, chest up, knees over the toes. Stand up tall.',
+  'Reverse lunge': 'Step one foot back and lower until both knees are bent about 90°, back knee just off the floor. Push through the front heel to stand. Alternate legs.',
+  'Glute bridge': 'On your back, knees bent, feet flat near your hips. Drive through the heels and lift your hips until your body is straight from knees to shoulders. Squeeze 2 s, lower slowly.',
   // Soccer warm-up routine (a short version of FIFA's "11+" warm-up)
   'Easy jog': 'Jog at an easy pace back and forth over about 15–20 steps. Loosen up the arms.',
   'Jog with hip out': 'Jog, and every few steps lift one knee forward and open it out to the side, then put the foot down. Alternate legs.',
@@ -131,6 +135,6 @@ const VIDEO_PENDING = ['Skater hop and stick', 'Single-leg squat to chair', 'Sin
   'Quick forward and back runs', 'Plank', 'Squat to calf raise', 'Vertical jumps', 'Bounding run', 'Plant and cut',
   'Walk it off', 'Cool-down breathing', 'Side-lying quad stretch', 'Bent-knee calf stretch', 'Kneeling shin stretch', 'Cross-body shoulder stretch',
   'Overhead triceps stretch', 'Wall biceps stretch', 'Wrist flexor stretch', "Child's pose side reach", 'Neck side stretch', 'Cobra stretch',
-  'Standing side bend', 'Knees-to-chest'];
+  'Standing side bend', 'Knees-to-chest', 'Bodyweight squat', 'Reverse lunge', 'Glute bridge'];
 
 if (typeof module !== 'undefined') module.exports = { STRETCHES, STRETCH_ROUTINES, VIDEOS, VIDEO_PENDING, routineSeconds_ }; // Node tests only

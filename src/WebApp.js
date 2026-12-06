@@ -51,6 +51,14 @@ const PROJECTS = {
     targets: { 'Single-leg deficit calf raise': '3 × 10–15 each leg', 'Seated dumbbell calf raise': '3 × 15–20', 'Tibialis raise': '2 × 15–20',
       'Single-leg calf raise hold': '2 × 30 s each leg, halfway up, holding a dumbbell' },
   },
+  Quick: {
+    icon: '⚡', name: 'Anywhere 15', order: 0,
+    why: 'For busy weeks, moving days and travel: no equipment, about 15 minutes, enough to keep strength and the habit alive.',
+    how: '3 rounds of the 5 moves, back to back, resting about 60 seconds after each round. Any floor works. On a busy-week day this is your workout; on normal weeks it can replace a missed session.',
+    ex: ['Bodyweight squat', 'Push-up', 'Reverse lunge', 'Glute bridge', 'Plank'],
+    targets: { 'Bodyweight squat': '3 × 15–20', 'Push-up': '3 × 8–15', 'Reverse lunge': '3 × 8–12 each leg', 'Glute bridge': '3 × 15–20, squeeze 2 s at the top',
+      'Plank': '3 × 30–45 s' },
+  },
   Armor: {
     icon: '🥅', name: 'Soccer armor', order: 3,
     why: 'The injuries that stop people playing are mostly hamstring strains, groin pulls, ankle sprains and knee ligament tears. These five moves target exactly those: Nordic curls for the hamstrings, Copenhagen planks for the groin, and landing, balance and single-leg control for the ankles and knees.',
@@ -90,7 +98,7 @@ function num_(v) { return (v === '' || v === null || isNaN(v)) ? null : Number(v
 // separate inbox project, so that one part is always read fresh.
 const CACHE_TTL = 21600;            // seconds (6 hours, the most CacheService allows)
 const CACHE_CHUNK = 30000;
-const CACHE_SHAPE = 'app7';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
+const CACHE_SHAPE = 'app8';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
 function cache_() { return CacheService.getScriptCache(); }
 function bumpCache_() { cache_().put('gen', String(Date.now()), CACHE_TTL); }
 function cacheGet_(key) {
@@ -196,12 +204,32 @@ function buildAppData_(dateKey) {
   const chores = getChores_(ss, today); mark('chores');
   const tests = getTests_(ss, tz); mark('tests');
   const sport = getSport_(ss, tz); mark('sport');
+  const busy = getBusy_();
   console.log('getAppData: built from the Sheet, ms: ' + lap.join(', '));
   // Workout history for the Body tab (recovery, weekly sets, strength): [date, session, exercise, sets, reps, weight], last 16 weeks.
   const since = Utilities.formatDate(new Date(Date.now() - 112 * 86400000), tz, 'yyyy-MM-dd');
   const wlog = wv.map(r => [key_(r[0], tz), String(r[1] || ''), String(r[2]), num_(r[3]), String(r[4] || ''), num_(r[5])]).filter(r => r[0] >= since);
   return { today, dateKey, entry, series: series.slice(-120), weekly, targets, last, wlog,
-    next: nextWorkout_(Number(Utilities.formatDate(new Date(), tz, 'u')), lastLetter), workoutInfo: WORKOUT_INFO, lastLetter, lastWorkoutDate: lastDate, lastSession, workouts: WORKOUTS, projects: PROJECTS, calCheck: cal, profile: CONFIG.PROFILE || null, food, activity, chores, tests, sport, stretches: STRETCHES, routines: STRETCH_ROUTINES, videos: VIDEOS, name: CONFIG.NAME || '' };
+    next: nextWorkout_(Number(Utilities.formatDate(new Date(), tz, 'u')), lastLetter), workoutInfo: WORKOUT_INFO, lastLetter, lastWorkoutDate: lastDate, lastSession, workouts: WORKOUTS, projects: PROJECTS, calCheck: cal, profile: CONFIG.PROFILE || null, food, activity, chores, tests, sport, busy, stretches: STRETCHES, routines: STRETCH_ROUTINES, videos: VIDEOS, name: CONFIG.NAME || '' };
+}
+
+/* ---------- Busy-week mode: { since, until, ended } in the script properties (one small value, no Sheet needed) ---------- */
+function getBusy_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('BUSY') || 'null'); } catch (e) { return null; }
+}
+/** Turn busy-week mode on until a date ('yyyy-MM-dd'), or off when until is empty. */
+function setBusy(until, dateKey) {
+  const props = PropertiesService.getScriptProperties(), cur = getBusy_() || {};
+  const today = key_(new Date(), ss_().getSpreadsheetTimeZone());
+  if (until) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || until < today) throw new Error('Pick a date from today on.');
+    const running = cur.since && !cur.ended && cur.until >= today;
+    props.setProperty('BUSY', JSON.stringify({ since: running ? cur.since : today, until }));
+  } else {
+    if (!cur.since) return freshAppData_(dateKey);
+    props.setProperty('BUSY', JSON.stringify({ since: cur.since, until: cur.until, ended: today }));
+  }
+  return freshAppData_(dateKey);
 }
 
 /** Write one Daily Log row (finds the row by date). */
