@@ -254,7 +254,7 @@ function gwFinish() {
   $('gwEx').textContent = ''; $('gwName').textContent = '';
   $('gwMid').innerHTML = `<div class="gw-done"><h3>Workout complete</h3><div class="muted">Nice work. Save it to keep the record.</div>
     <div class="gw-stats"><div><b class="gw-cu" data-to="${sets}">${sets}</b><span>Sets</span></div><div><b class="gw-cu" data-to="${mins}">${mins}</b><span>Minutes</span></div><div><b class="gw-cu" data-to="${vol}">${vol}</b><span>lb lifted</span></div></div></div>`;
-  $('gwBody').innerHTML = `<button class="primary gw-go" onclick="gwClose(); saveW()">Save workout</button><div class="gw-row"><button class="btn2" onclick="gwClose()">Review first</button></div>`;
+  $('gwBody').innerHTML = `<button class="primary gw-go" onclick="gwClose(); COOL_NEXT = true; saveW()">🧊 Save + start cool-down</button><div class="gw-row"><button class="btn2" onclick="gwClose(); saveW()">Save only</button><button class="btn2" onclick="gwClose()">Review first</button></div>`;
   document.querySelectorAll('.gw-cu').forEach(el => countUp(el, Number(el.dataset.to), 1100));
   tone(784, 0.2); tone(988, 0.2, 0.2); tone(1175, 0.5, 0.4);
   if (typeof celebrate === 'function') celebrate('Workout complete');

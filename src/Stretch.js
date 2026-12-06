@@ -17,6 +17,21 @@ const STRETCHES = {
   'Butterfly stretch': 'Sit tall, soles of the feet together. Let the knees fall open; hinge forward a little from the hips.',
   'Doorway chest stretch': 'Forearm on a door frame, elbow at shoulder height. Step through until the chest opens.',
   'Supine spinal twist': 'On your back. Drop one knee across your body, arms wide, both shoulders heavy on the floor.',
+  // Cool-down stretches (the cool-down is built from the day's workout; see Cooldown.html)
+  'Walk it off': 'Walk slowly around the room or in place, shoulders loose, breathing through your nose. Let your heart rate come down before you stretch.',
+  'Cool-down breathing': 'Lie on your back, knees bent, one hand on your belly. Breathe in through the nose for 4, out slowly for 6. Let the floor take your weight.',
+  'Side-lying quad stretch': 'Lie on your side. Hold the top ankle and gently pull the heel toward your glute, knees together, hips pushed slightly forward.',
+  'Bent-knee calf stretch': 'Hands on a wall, one foot back, heel down. Bend the back knee a little until you feel it low in the calf, above the heel.',
+  'Kneeling shin stretch': 'Kneel with the tops of your feet flat on the floor and sit back toward your heels. Lift the knees a little to feel more along the shins.',
+  'Cross-body shoulder stretch': 'Bring one arm straight across your chest and hug it in just above the elbow with the other arm. Keep the shoulder down, away from your ear.',
+  'Overhead triceps stretch': 'Reach one hand down between your shoulder blades. With the other hand, gently press that elbow back and down.',
+  'Wall biceps stretch': 'Palm flat on a wall at shoulder height, fingers pointing back, arm straight. Slowly turn your chest away from the wall.',
+  'Wrist flexor stretch': 'Arm straight in front, palm up. With the other hand, gently pull the fingers down and back toward you.',
+  "Child's pose side reach": "Child's pose, then walk both hands over to one side until you feel the opposite side of your back and armpit open. Breathe into the ribs.",
+  'Neck side stretch': 'Sit or stand tall. Tilt one ear toward the shoulder and rest that hand lightly on your head. Let the other shoulder drop.',
+  'Cobra stretch': 'Lie face down, hands under your shoulders. Press up gently, hips staying on the floor, until you feel the front of your stomach stretch.',
+  'Standing side bend': 'Stand tall, feet together. Reach one arm overhead and lean to the opposite side, without twisting or leaning forward.',
+  'Knees-to-chest': 'On your back, hug both knees to your chest and let your lower back sink into the floor. Rock gently side to side.',
   // Hip mobility project
   '90/90 hip switch': 'Sit with both knees bent at 90°, one in front, one to the side. Rotate both knees to the other side and back. Sit tall; use your hands behind you at first.',
   'Hip CARs': 'On hands and knees. Lift one knee out to the side and draw the biggest slow circle you can with it, keeping the rest of your body still.',
@@ -113,6 +128,9 @@ const VIDEOS = {
 
 // Moves with no demo clip yet: their cue text is shown instead. Add a clip to VIDEOS and remove the name here.
 const VIDEO_PENDING = ['Skater hop and stick', 'Single-leg squat to chair', 'Single-leg balance reach', 'Jog with hip out', 'Jog with hip in', 'Side shuffle',
-  'Quick forward and back runs', 'Plank', 'Squat to calf raise', 'Vertical jumps', 'Bounding run', 'Plant and cut'];
+  'Quick forward and back runs', 'Plank', 'Squat to calf raise', 'Vertical jumps', 'Bounding run', 'Plant and cut',
+  'Walk it off', 'Cool-down breathing', 'Side-lying quad stretch', 'Bent-knee calf stretch', 'Kneeling shin stretch', 'Cross-body shoulder stretch',
+  'Overhead triceps stretch', 'Wall biceps stretch', 'Wrist flexor stretch', "Child's pose side reach", 'Neck side stretch', 'Cobra stretch',
+  'Standing side bend', 'Knees-to-chest'];
 
 if (typeof module !== 'undefined') module.exports = { STRETCHES, STRETCH_ROUTINES, VIDEOS, VIDEO_PENDING, routineSeconds_ }; // Node tests only

@@ -1,0 +1,91 @@
+<script>
+/**
+ * Cool-down builder: a guided stretch routine made from the exercises you did (or will do) today.
+ * Pure function (no DOM, no Google services), unit-tested in Node (tests/cooldown.test.js).
+ *
+ * How it chooses:
+ *   1. Each exercise lists the muscles it works (main = 1 point, helpers = ½), from the Body tab's map.
+ *   2. Muscles are ranked by points; each gets its best stretch, skipping ones already picked
+ *      (one stretch often covers two muscles: figure-four does glutes and side glutes).
+ *   3. Static holds of about 30 seconds (each side where it matters), which is what research supports
+ *      after training: enough to relax the muscle and bring the heart rate down without sapping strength.
+ *   4. It opens with an easy minute of walking and ends with a minute of slow breathing, about 6–8 minutes in all.
+ */
+(function (root) {
+  // Best stretches for each muscle, best first. [stretch, seconds, eachSide]
+  const FOR = {
+    quads: [['Side-lying quad stretch', 30, true], ['Half-kneeling hip flexor stretch', 30, true]],
+    glute_max: [['Figure-four stretch', 30, true], ['Pigeon pose', 40, true]],
+    glute_med: [['Figure-four stretch', 30, true], ['Supine spinal twist', 30, true]],
+    hams: [['Lying hamstring stretch', 30, true]],
+    adductors: [['Butterfly stretch', 45, false], ['Frog stretch', 45, false]],
+    calves: [['Standing calf stretch', 30, true], ['Bent-knee calf stretch', 30, true]],
+    tibialis: [['Kneeling shin stretch', 30, false]],
+    pecs: [['Doorway chest stretch', 30, true]],
+    delt_a: [['Doorway chest stretch', 30, true]],
+    delt_l: [['Cross-body shoulder stretch', 30, true]],
+    delt_p: [['Cross-body shoulder stretch', 30, true]],
+    cuff: [['Cross-body shoulder stretch', 30, true]],
+    serratus: [["Child's pose side reach", 30, true]],
+    lats: [["Child's pose side reach", 30, true], ['Downward dog', 40, false]],
+    traps_mid: [['Thread the needle', 30, true]],
+    traps_up: [['Neck side stretch', 30, true]],
+    neck: [['Neck side stretch', 30, true]],
+    triceps: [['Overhead triceps stretch', 30, true]],
+    biceps: [['Wall biceps stretch', 30, true]],
+    forearms: [['Wrist flexor stretch', 30, true]],
+    abs: [['Cobra stretch', 30, false]],
+    obliques: [['Supine spinal twist', 30, true], ['Standing side bend', 30, true]],
+    erectors: [['Knees-to-chest', 40, false], ["Child's pose", 45, false]]
+  };
+  const NAMES = { quads: 'quads', glute_max: 'glutes', glute_med: 'side glutes', hams: 'hamstrings', adductors: 'inner thighs', calves: 'calves', tibialis: 'shins',
+    pecs: 'chest', delt_a: 'front shoulders', delt_l: 'shoulders', delt_p: 'rear shoulders', cuff: 'rotator cuff', serratus: 'serratus', lats: 'lats',
+    traps_mid: 'mid back', traps_up: 'upper traps', neck: 'neck', triceps: 'triceps', biceps: 'biceps', forearms: 'forearms', abs: 'abs', obliques: 'obliques', erectors: 'lower back' };
+  // Moves the Body tab doesn't map (projects and warm-up drills)
+  const EXTRA = {
+    'Nordic hamstring curl': { p: ['hams'], s: ['glute_max', 'calves'] },
+    'Skater hop and stick': { p: ['glute_med', 'quads'], s: ['calves', 'adductors'] },
+    'Single-leg squat to chair': { p: ['quads', 'glute_max'], s: ['glute_med'] },
+    'Single-leg balance reach': { p: ['glute_med'], s: ['calves', 'quads'] }
+  };
+  const SIZE = ['hams', 'quads', 'glute_max', 'pecs', 'lats', 'adductors', 'calves', 'glute_med', 'erectors', 'delt_a', 'traps_mid', 'triceps', 'biceps',
+    'delt_l', 'delt_p', 'obliques', 'abs', 'traps_up', 'serratus', 'cuff', 'forearms', 'tibialis', 'neck'];
+  const OPEN = ['Walk it off', 60, false], CLOSE = ['Cool-down breathing', 60, false];
+  const secs = st => st[1] * (st[2] ? 2 : 1);
+
+  /**
+   * exercises: names done today. map: exercise -> { p: [muscles], s: [muscles] } (the Body tab's BD_EX).
+   * Returns null when nothing is known about the exercises, else
+   * { steps: [[stretch, seconds, eachSide]], seconds, muscles: [plain names, most worked first], focus: 'legs' | 'upper' | 'full' }
+   */
+  function buildCooldown(exercises, map) {
+    const pts = {};
+    (exercises || []).forEach(ex => {
+      const m = (map && map[ex]) || EXTRA[ex]; if (!m) return;
+      const wt = m.k === 'w' ? 1 : 0.5;   // loaded lifts count fully; short holds and band moves half
+      (m.p || []).forEach(k => { pts[k] = (pts[k] || 0) + wt; });
+      (m.s || []).forEach(k => { pts[k] = (pts[k] || 0) + wt / 2; });
+    });
+    // Ties go to the bigger muscles, which tighten up most after training.
+    const ranked = Object.keys(pts).filter(k => FOR[k]).sort((a, b) => pts[b] - pts[a] || SIZE.indexOf(a) - SIZE.indexOf(b));
+    if (!ranked.length) return null;
+    const steps = [OPEN], picked = new Set(), covered = [];
+    let total = secs(OPEN) + secs(CLOSE);
+    for (const k of ranked) {
+      if (steps.length >= 8 || total >= 420) break;
+      if (pts[k] < 0.75 && total >= 300) break;            // helpers only while there's time to spare
+      const st = FOR[k].find(s => !picked.has(s[0]));
+      if (!st) { covered.push(k); continue; }             // already stretched by an earlier pick
+      if (total + secs(st) > 480) continue;
+      picked.add(st[0]); steps.push(st.slice()); total += secs(st); covered.push(k);
+    }
+    steps.push(CLOSE);
+    const legs = ranked.filter(k => ['quads', 'glute_max', 'glute_med', 'hams', 'adductors', 'calves', 'tibialis'].includes(k)).reduce((a, k) => a + pts[k], 0);
+    const all = ranked.reduce((a, k) => a + pts[k], 0);
+    const focus = legs / all > 0.65 ? 'legs' : legs / all < 0.25 ? 'upper' : 'full';
+    return { steps, seconds: total, muscles: covered.slice(0, 6).map(k => NAMES[k] || k), focus };
+  }
+
+  root.COOLDOWN_STRETCHES = FOR; root.buildCooldown = buildCooldown;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>

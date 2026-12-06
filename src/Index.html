@@ -16,6 +16,7 @@
 <?!= include('Load'); ?>
 <?!= include('Weekly'); ?>
 <?!= include('Career'); ?>
+<?!= include('Cooldown'); ?>
 <?!= include('Recovery'); ?>
 <?!= include('Figure'); ?>
 <?!= include('Body'); ?>
@@ -641,6 +642,13 @@
   @media (prefers-reduced-motion: reduce) { .vt-wave, .mc, .vt.bump { animation: none; } .vt-liquid, .pl-ring .fg, .pl-bar i, .vt-done { transition: none; } }
   .ask .guess { font-size: 14px; line-height: 1.4; color: var(--text-secondary); background: rgba(184,242,62,.08); border: 1px solid rgba(184,242,62,.3); border-radius: 12px; padding: 8px 10px; margin: 6px 0 10px; }
   .ask .guess b { color: var(--text-primary); }
+  .cool { border-color: rgba(45,212,191,.45); background: linear-gradient(180deg, rgba(45,212,191,.08), transparent 60%), #141a21; }
+  .cool-steps { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: cs; }
+  .cool-steps li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.06); font-size: 15px; counter-increment: cs; }
+  .cool-steps li::before { content: counter(cs); width: 24px; height: 24px; flex: 0 0 auto; border-radius: 50%; background: rgba(45,212,191,.16); color: var(--teal); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .cool-steps li.soft { color: var(--text-secondary); } .cool-steps li > span:first-of-type { flex: 1; }
+  .cool-steps .d { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .cool-steps .demo { margin: 0; }
 </style>
 </head>
 <body>
@@ -792,6 +800,7 @@
   <!-- PROGRESS -->
   <section class="tab" id="t-str">
     <div class="seg train-seg"><button onclick="show('work')">🏋️ Gym</button><button class="on" onclick="show('str')">🤸 Stretch</button></div>
+    <div class="card cool" id="coolCard" hidden></div>
     <div class="card">
       <h2>Flexibility</h2>
       <div id="strSum"></div>
@@ -1155,7 +1164,10 @@ function saveW() {
   if (!items.length) return toast('Tap ○ on the exercises you did');
   $('saveW').disabled = true;
   const proj = (D.projects || {})[letter];
-  google.script.run.withSuccessHandler(d => { D = d; letter = d.next; render(); toast(proj ? `${proj.name} session saved 💪` : 'Workout saved 💪'); show('prog'); })
+  const cool = COOL_NEXT; COOL_NEXT = false;
+  google.script.run.withSuccessHandler(d => { D = d; letter = d.next; render(); toast(proj ? `${proj.name} session saved 💪` : 'Workout saved 💪');
+    if (cool) { const c = coolFor(items.map(i => i.ex)); if (c) { show('str'); return startStretch(c); } }
+    show('prog'); })
     .withFailureHandler(fail).saveWorkout({ date: $('wdate').value || D.today, letter, items });
 }
 
@@ -1197,6 +1209,7 @@ function renderProgress() {
 // ---------- Stretching: guided routines. Each stretch gets 5 s to get into position, then a countdown. ----------
 function renderStretch() {
   if (!D.routines) return;
+  renderCool();
   const fx = (D.entry && D.entry.stretch) || 0, fg = D.targets.stretch || 5;
   const from = addDays(D.today, -7), f7 = D.series.filter(x => x.d > from).reduce((a, x) => a + (x.f || 0), 0);
   $('strSum').innerHTML = `<b style="font-size:20px">${fx} / ${fg} min</b> ${D.dateKey === D.today ? 'today' : 'on ' + fmtDate(D.dateKey)}${fx >= fg ? ' ✓' : ''}`;
@@ -1259,7 +1272,7 @@ function ensureAudio() {
   tone(520, 0.15);
 }
 function startStretch(id) {
-  const r = D.routines.find(x => x.id === id); if (!r) return;
+  const r = typeof id === 'object' ? id : id === 'cool' ? (coolToday() || {}).r : D.routines.find(x => x.id === id); if (!r) return;
   sQ = []; r.steps.forEach(([n, s, both]) => both ? sQ.push([n, s, 'Left side'], [n, s, 'Right side']) : sQ.push([n, s, '']));
   sTotal = sQ.reduce((a, x) => a + x[1], 0); sI = 0; sDone = 0; sPaused = false; $('sPause').textContent = 'Pause';
   ensureAudio();
@@ -1602,6 +1615,36 @@ function renderWeek(id) {
     </div>
     <div class="muted" style="font-size:12px;margin-top:8px">${N.logged} of 7 days logged. A new review appears every Sunday.</div>`;
 }
+// ---------- Cool-down: guided stretches built from today's workout (see Cooldown.html) ----------
+let COOL_NEXT = false;
+function coolFor(exercises, label) {
+  const c = buildCooldown(exercises, typeof BD_EX !== 'undefined' ? BD_EX : {}); if (!c) return null;
+  return Object.assign(c, { r: { id: 'cool', icon: '🧊', name: 'Cool-down', steps: c.steps } , label });
+}
+/** Today's cool-down: from what you logged today, else from today's planned workout. */
+function coolToday() {
+  if (!D) return null;
+  const done = (D.wlog || []).filter(r => r[0] === D.today);
+  if (done.length) {
+    const letters = [...new Set(done.map(r => r[1]))], names = letters.map(l => (D.projects || {})[l] ? D.projects[l].name : 'Workout ' + l + ((D.workoutInfo.names || {})[l] ? ' · ' + D.workoutInfo.names[l] : ''));
+    return coolFor(done.map(r => r[2]), 'after today\'s ' + names.join(' + '));
+  }
+  const [y, m, d] = D.today.split('-').map(Number), dow = new Date(y, m - 1, d).getDay() || 7, pl = ((D.workoutInfo || {}).day || {})[dow];
+  if (pl && (D.workouts || {})[pl]) return coolFor(D.workouts[pl], `for today's Workout ${pl} · ${(D.workoutInfo.names || {})[pl] || ''} (once you've trained)`);
+  return null;
+}
+function renderCool() {
+  const el = $('coolCard'); if (!el) return;
+  const c = curDate === D.today ? coolToday() : null;
+  if (!c) { el.hidden = true; return; }
+  el.hidden = false;
+  const label = c.focus === 'legs' ? 'Leg recovery' : c.focus === 'upper' ? 'Upper-body recovery' : 'Full-body recovery';
+  el.innerHTML = `<div class="rt-head"><b>🧊 ${label}</b><span class="muted">${Math.round(c.seconds / 60)} min</span></div>
+    <div class="muted">Built ${esc(c.label)}. Targets your ${esc(c.muscles.slice(0, 4).join(', '))}.</div>
+    <ol class="cool-steps">${c.steps.map((s, i) => `<li class="${i === 0 || i === c.steps.length - 1 ? 'soft' : ''}"><span>${esc(s[0])}</span><span class="d">${s[1]} s${s[2] ? ' each side' : ''}</span>${i === 0 || i === c.steps.length - 1 ? '' : `<button class="demo" data-v="${esc(s[0])}" onclick="demo(this.dataset.v)">Cue</button>`}</li>`).join('')}</ol>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Gentle holds of about 30 seconds while your muscles are warm: ease in until you feel a stretch, never pain, and breathe slowly. The minutes count toward your Flex bar.</p>
+    <button class="primary" onclick="startStretch('cool')">▶ Start cool-down</button>`;
+}
 // ---------- Home hub: rings, up next, player card (Career.html) and quick log ----------
 let PC_SEL = null;
 function careerNow() {
@@ -1633,9 +1676,10 @@ function renderHome() {
   } else {
     const done = trained ? 'Workout done ✓' : 'Rest day';
     const flex = (D.entry || {}).stretch || 0, fg = t.stretch || 5;
+    const cd = trained ? coolToday() : null;
     up = `<div class="upnext rest"><div class="k">${done}</div><div class="t">${flex < fg ? 'Recover & stretch' : 'Game ready'}</div>
-      <div class="s">${flex < fg ? 'A 5-minute stretch fills your Flex bar and earns XP.' : 'Played or ran today? Log it for Engine XP.'}</div>
-      <div class="row2"><button class="go" onclick="${flex < fg ? "show('str')" : "qlGo('sport')"}">${flex < fg ? '🤸 Stretch now' : '⚽ Log a game or run'}</button></div></div>`;
+      <div class="s">${flex < fg ? (cd ? `A ${Math.round(cd.seconds / 60)}-minute cool-down for your ${esc(cd.muscles.slice(0, 3).join(', '))}. Fills your Flex bar and earns XP.` : 'A 5-minute stretch fills your Flex bar and earns XP.') : 'Played or ran today? Log it for Engine XP.'}</div>
+      <div class="row2"><button class="go" onclick="${flex < fg ? (trained && coolToday() ? "show('str');startStretch('cool')" : "show('str')") : "qlGo('sport')"}">${flex < fg ? (trained && coolToday() ? '🧊 Start cool-down' : '🤸 Stretch now') : '⚽ Log a game or run'}</button></div></div>`;
   }
   const sel = card.attrs.find(a => a.k === PC_SEL) || card.weakest;
   const tip = sel.k === card.weakest.k && !PC_SEL ? `Weakest stat: <b>${sel.name}</b>. ${esc(sel.how)}` : `<b>${sel.name} ${sel.v}</b>. ${esc(sel.how)}${sel.tested ? '' : ' Do test day to unlock your real rating.'}`;
