@@ -11,7 +11,8 @@ const plain = x => JSON.parse(JSON.stringify(x));
 const LIB = [
   { name: 'Chicken breast', p: 35, kcal: 185, cat: 'Protein' }, { name: 'Greek yogurt', p: 17, kcal: 100, cat: 'Dairy' },
   { name: 'Eggs', p: 6, kcal: 72, cat: 'Protein' }, { name: 'Protein shake', p: 24, kcal: 120, cat: 'Drinks' },
-  { name: 'Tuna', p: 33, kcal: 150, cat: 'Protein' }, { name: 'Cottage cheese', p: 12, kcal: 110, cat: 'Dairy' }, { name: 'Rice', p: 4, kcal: 205, cat: 'Carbs' }
+  { name: 'Tuna', p: 33, kcal: 150, cat: 'Protein' }, { name: 'Cottage cheese', p: 12, kcal: 110, cat: 'Dairy' }, { name: 'Rice', p: 4, kcal: 205, cat: 'Carbs' },
+  { name: 'Burrito', p: 45, kcal: 1050, cat: 'Meals' }, { name: 'Chipotle bowl', p: 40, kcal: 900, cat: 'Meals' }
 ];
 
 test('pace: behind, on, ahead and done', () => {
@@ -29,6 +30,8 @@ test('picks land near what is left, never repeat a food, and skip low-protein fo
   const all = p.flatMap(x => x.foods);
   assert.equal(new Set(all).size, all.length);
   assert.ok(!all.includes('Rice') && !all.includes('Eggs'));
+  assert.ok(!all.includes('Burrito') && !all.includes('Chipotle bowl'), 'big low-density meals are not protein picks');
+  p.forEach(x => assert.ok(x.kcal <= 800, JSON.stringify(x)));
   assert.ok(Math.abs(p[0].p - 50) <= 15, JSON.stringify(p[0]));
 });
 

@@ -5,8 +5,9 @@
  *
  * Pace: the goal spread evenly from 8 am to 8 pm (protein in 3–4 meals builds more muscle than one big dose).
  * Behind = more than 15 g under where you'd be by now.
- * Picks: foods and drinks from your library with at least 10 g protein (shakes count), the ones you eat most first, as single foods or pairs
- * that land close to what's left, without overshooting by more than 15 g.
+ * Picks: protein-dense foods and drinks from your library (at least 10 g protein, and at least a quarter of their calories from protein,
+ * so a shake or chicken beats a burrito), the ones you eat most first, as single foods or pairs of at most 800 kcal that land close
+ * to what's left, without overshooting by more than 15 g.
  */
 (function (root) {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -26,11 +27,12 @@
   function proteinPicks(library, frequent, left, n) {
     if (!(left > 5)) return [];
     const freq = frequent || [];
-    const rank = f => (freq.indexOf(f.name) >= 0 ? 100 - freq.indexOf(f.name) : 0) + f.p;
-    const pool = (library || []).filter(f => f.p >= 10).sort((a, b) => rank(b) - rank(a)).slice(0, 12);
+    const dense = f => !(f.kcal > 0) || f.p * 4 / f.kcal >= 0.25;
+    const rank = f => (freq.indexOf(f.name) >= 0 ? 30 - freq.indexOf(f.name) : 0) + f.p / 2 + (f.kcal > 0 ? Math.min(1, f.p * 4 / f.kcal) * 40 : 20);
+    const pool = (library || []).filter(f => f.p >= 10 && dense(f)).sort((a, b) => rank(b) - rank(a)).slice(0, 12);
     const opts = [];
     pool.forEach(f => opts.push({ foods: [f.name], p: f.p, kcal: f.kcal || 0, r: rank(f) }));
-    for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++)
+    for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) if ((pool[i].kcal || 0) + (pool[j].kcal || 0) <= 800)
       opts.push({ foods: [pool[i].name, pool[j].name], p: pool[i].p + pool[j].p, kcal: (pool[i].kcal || 0) + (pool[j].kcal || 0), r: rank(pool[i]) + rank(pool[j]) - 40 });
     const fit = o => Math.abs(left - o.p) + (o.p > left + 15 ? 40 : 0) - o.r / 20;
     const seen = new Set(), out = [];
@@ -41,10 +43,10 @@
     return out;
   }
 
-  /** The library's highest-protein foods for quick add, frequent ones first. */
+  /** The library's highest-protein, protein-dense foods for quick add, frequent ones first. */
   function proteinFirst(library, frequent, n) {
     const freq = frequent || [];
-    return (library || []).filter(f => f.p >= 15).sort((a, b) => ((freq.includes(b.name) ? 30 : 0) + b.p) - ((freq.includes(a.name) ? 30 : 0) + a.p)).slice(0, n || 4);
+    return (library || []).filter(f => f.p >= 15 && (!(f.kcal > 0) || f.p * 4 / f.kcal >= 0.25)).sort((a, b) => ((freq.includes(b.name) ? 30 : 0) + b.p) - ((freq.includes(a.name) ? 30 : 0) + a.p)).slice(0, n || 4);
   }
 
   root.proteinPace = proteinPace; root.proteinPicks = proteinPicks; root.proteinFirst = proteinFirst;
