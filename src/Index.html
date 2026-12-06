@@ -505,6 +505,18 @@
   .needs-cov { height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; margin: 6px 0 4px; }
   .needs-cov i { display: block; height: 100%; background: var(--lime); border-radius: 4px; }
 
+  /* ---------- Morning first: before noon, until it's saved, the Morning card sits at the top, open ---------- */
+  .am-first-note { display: none; margin: 0 0 10px; font-size: 12.5px; color: var(--text-secondary); }
+  .fold.am-first { border-color: var(--lime); box-shadow: var(--lime-glow); }
+  .fold.am-first .am-first-note { display: block; }
+  .am-save { margin-top: 14px; }
+  .save-fab { position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); bottom: calc(90px + env(safe-area-inset-bottom));
+    padding: 12px 22px; border: 0; border-radius: 999px; background: var(--lime); color: var(--lime-ink, #0e1217); font: inherit; font-weight: 800; font-size: 15px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5), var(--lime-glow); animation: fabIn .25s ease-out; }
+  .save-fab[hidden] { display: none; }
+  @keyframes fabIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @media (prefers-reduced-motion: reduce) { .save-fab { animation: none; } }
+
   /* ---------- Shell: floating dock, quick log, tab transitions, home hub, player card ---------- */
   nav.dock { left: 50%; right: auto; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(calc(100% - 24px), 536px);
     height: 66px; padding: 0 6px; border: 1px solid var(--border); border-radius: 24px; background: rgba(22,27,35,.9);
@@ -766,6 +778,7 @@
     <div class="card fold" data-fold="morning">
       <h2 class="fold-h"><button class="fold-head" type="button" aria-expanded="false" aria-controls="fb-morning" onclick="toggleFold('morning')"><span class="fold-t">Morning</span><span class="fold-sum" id="sum-morning"></span><i class="fold-chev" aria-hidden="true"></i></button></h2>
       <div class="fold-body" id="fb-morning"><div class="fold-inner">
+      <p class="am-first-note">☀️ Your morning check-in comes first until it's saved. After noon it moves back down.</p>
       <div class="mtiles">
         <div class="mt"><label class="mt-l" for="w">⚖️ Weight</label><span class="mt-v"><input id="w" type="number" inputmode="decimal" step="0.1" placeholder="160.4"><em>lb</em></span></div>
         <div class="mt"><label class="mt-l" for="hr">❤️ Resting HR</label><span class="mt-v"><input id="hr" type="number" inputmode="numeric" step="1" min="30" max="220" placeholder="60"><em>bpm</em></span></div>
@@ -774,6 +787,7 @@
       <label class="f" style="margin-top:12px">Energy this morning</label>
       <div class="seg" id="energy"></div>
       <div class="ready-mini" id="readyMini"></div>
+      <button class="primary am-save" id="saveAm" onclick="saveDay()">Save morning</button>
       <details class="ritual"><summary>Morning ritual · about 10 minutes, same order every day</summary>
         <ol><li>Bathroom, then weigh in</li><li>Sit still 1 minute: slow breaths (in 4, out 6) while the watch reads your heart rate</li><li>Log weight, sleep, heart rate and energy above</li><li>Big glass of water</li>
         <li>Wake-up stretch: <a href="#" onclick="show('str');return false" style="color:var(--lime)">open the Stretch tab</a> and press Start Wake-up (5 min)</li><li>Breakfast, and log it</li></ol></details>
@@ -941,6 +955,7 @@
   </section>
 </main>
 
+<button class="save-fab" id="saveFab" hidden onclick="saveDay()">💾 Save changes</button>
 <nav class="dock">
   <button id="n-today" class="on" onclick="show('today')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Home</button>
   <button id="n-work" onclick="show('work')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Train</button>
@@ -1142,14 +1157,46 @@ function renderToday() {
   $('meals').innerHTML = MEALS.map(([c,l]) => `<button class="chip ${md.includes(c)?'on':''}" data-c="${c}" onclick="tog(this)"><i>${{ B: '🍳', L: '🥪', S: '🍎', D: '🍽️' }[c] || '🍴'}</i>${l}</button>`).join('');
   $('prot').classList.toggle('on', e.protein === 'Y'); $('water').classList.toggle('on', e.water === 'Y');
   renderCreatine();
-  $('saveDay').disabled = false;
+  $('saveDay').disabled = false; $('saveAm').disabled = false;
   renderFood();
+  placeMorning(); syncSave();
 }
 const ENERGY_FACES = [['😫', 'Drained'], ['😕', 'Low'], ['😐', 'OK'], ['🙂', 'Good'], ['😄', 'Great']];
 function nudgeIn(id, d) {
   const i = $(id), v = Math.max(0, Math.round(((Number(i.value) || (id === 's' ? 7 : 0)) + (i.value ? d : 0)) * 100) / 100);
   i.value = v; i.dispatchEvent(new Event('input', { bubbles: true }));
 }
+// ---------- Morning first: until noon, and until weight, sleep, heart rate and energy are saved, the Morning card leads the Home tab ----------
+function morningDone() { const e = D.entry || {}; return e.weight != null && e.sleep != null && e.hr != null && !!e.energy; }
+function morningFirst() { return curDate === D.today && new Date().getHours() < 12 && !morningDone(); }
+function placeMorning() {
+  const card = document.querySelector('.fold[data-fold="morning"]'), top = $('homeTop'), food = document.querySelector('.fold[data-fold="food"]');
+  if (!card || !top || !food) return;
+  const first = morningFirst();
+  if (first && card.nextElementSibling !== top) top.parentNode.insertBefore(card, top);
+  if (!first && card.nextElementSibling !== food) food.parentNode.insertBefore(card, food);
+  const was = card.classList.contains('am-first');
+  card.classList.toggle('am-first', first);
+  if (first) setFold(card, true);   // open, without changing the open/closed state you chose
+  else if (was) setFold(card, !!foldState().morning);
+}
+// Unsaved changes on the Home tab: a Save button floats above the dock so you never scroll down for it.
+function dayDirty() {
+  if (!D || !$('w')) return false;
+  const e = D.entry || {}, same = (a, b) => (a === '' || a == null) ? (b === '' || b == null) : (b !== '' && b != null && Number(a) === Number(b));
+  const en = [...$('energy').children].findIndex(b => b.classList.contains('on')) + 1;
+  const md = [...$('meals').children].filter(b => b.classList.contains('on')).map(b => b.dataset.c).sort().join('');
+  return !same($('w').value, e.weight) || !same($('s').value, e.sleep) || !same($('hr').value, e.hr) || (en || 0) !== (e.energy || 0)
+    || md !== String(e.mealsDetail || '').split('').sort().join('') || $('prot').classList.contains('on') !== (e.protein === 'Y')
+    || $('water').classList.contains('on') !== (e.water === 'Y') || $('notes').value !== String(e.notes || '');
+}
+function syncSave() {
+  const f = $('saveFab'); if (!f) return;
+  f.hidden = !($('t-today').classList.contains('on') && !$('saveDay').disabled && dayDirty());
+}
+document.addEventListener('input', () => syncSave());
+document.addEventListener('click', () => setTimeout(syncSave, 0));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D) placeMorning(); });
 function pickEnergy(i) { [...$('energy').children].forEach((b, j) => b.classList.toggle('on', j + 1 === i && !b.classList.contains('on'))); }
 function shiftDay(n) { const k = addDays(curDate, n); if (k > D.today) return toast('Can\'t log the future 🙂'); $('dlabel').textContent = 'Loading…'; load(k); }
 function saveDay() {
@@ -1159,7 +1206,7 @@ function saveDay() {
   const o = { date: curDate, weight: w === '' ? null : Number(w), sleep: s === '' ? null : Number(s), energy: en < 0 ? null : en + 1, hr: hr === '' ? null : Number(hr),
     protein: $('prot').classList.contains('on') ? 'Y' : 'N', water: $('water').classList.contains('on') ? 'Y' : 'N',
     meals: chips.length, mealsDetail: chips.join(''), notes: $('notes').value };
-  $('saveDay').disabled = true; reward('Saved'); toast('Saving…');
+  $('saveDay').disabled = true; $('saveAm').disabled = true; $('saveFab').hidden = true; reward('Saved'); toast('Saving…');
   google.script.run.withSuccessHandler(d => { D = d; curDate = d.dateKey; render(); toast('Saved ✓'); }).withFailureHandler(fail).saveDaily(o);
 }
 
