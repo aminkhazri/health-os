@@ -24,8 +24,9 @@ test('water, calm, or both', () => {
 });
 
 test('UPS nights get one 8 PM water check; Saturday and Sunday do not', () => {
-  [1, 2, 3, 4, 5].forEach(d => assert.deepEqual(dueCheckpoint_(NUDGE_PLAN, d, 1205, [], 30), { at: 1200, water: 110, calm: 0 }));
-  [6, 7].forEach(d => assert.equal(dueCheckpoint_(NUDGE_PLAN, d, 1205, [], 30), null));
+  [7, 1, 2].forEach(d => assert.deepEqual(dueCheckpoint_(NUDGE_PLAN, d, 1205, [], 30), { at: 1200, water: 110, calm: 0 }));   // UPS 6 PM
+  [3, 4].forEach(d => assert.deepEqual(dueCheckpoint_(NUDGE_PLAN, d, 1235, [], 30), { at: 1230, water: 110, calm: 0 }));      // optional, 7 PM start
+  [5, 6].forEach(d => assert.equal(dueCheckpoint_(NUDGE_PLAN, d, 1205, [], 30), null));
   assert.equal(nudgeFor_({ at: 1200, water: 110, calm: 0 }, 112, 0), null);
   assert.match(nudgeFor_({ at: 1200, water: 110, calm: 0 }, 96, 0).title, /96\/110/);
 });

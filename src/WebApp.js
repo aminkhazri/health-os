@@ -17,7 +17,7 @@ const WORKOUTS = {
 };
 const WORKOUT_INFO = {
   names: { A: 'Full body', B: 'Legs + core', C: 'Upper body' },
-  day: { 4: 'A', 6: 'B', 7: 'C' },                 // ISO weekday -> planned workout (Thu, Sat, Sun)
+  day: { 3: 'C', 4: 'B', 6: 'A' },                 // ISO weekday -> planned workout: Wed upper, Thu legs, Sat full body (Dec 2026: UPS moved to Sunday evenings)
   targets: {
     'Goblet squat': '3 × 8–12', 'Dumbbell floor press': '3 × 8–12', 'One-arm dumbbell row': '3 × 10–12 each arm',
     'Dumbbell Romanian deadlift': '3 × 10–12', 'Dumbbell shoulder press': '3 × 8–12', 'Band pull-apart': '2 × 15–20',
@@ -70,7 +70,7 @@ const PROJECTS = {
   },
 };
 
-/** Pure: which workout is next. A planned day (Thu/Sat/Sun) wins; otherwise rotate A -> B -> C after the last one logged. */
+/** Pure: which workout is next. A planned day (Wed/Thu/Sat) wins; otherwise rotate A -> B -> C after the last one logged. */
 function nextWorkout_(isoDow, lastLetter) {
   if (WORKOUT_INFO.day[isoDow]) return WORKOUT_INFO.day[isoDow];
   const order = Object.keys(WORKOUTS), i = order.indexOf(lastLetter);

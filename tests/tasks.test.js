@@ -52,6 +52,6 @@ test('firstMatchingDay_ skips to the first configured weekday', () => {
 test('next workout: planned day wins, otherwise rotate A -> B -> C', () => {
   global.CONFIG = global.CONFIG || {};
   const { nextWorkout_ } = require('../src/WebApp.js');
-  assert.equal(nextWorkout_(4, 'C'), 'A'); assert.equal(nextWorkout_(6, null), 'B'); assert.equal(nextWorkout_(7, 'A'), 'C');
-  assert.equal(nextWorkout_(1, 'A'), 'B'); assert.equal(nextWorkout_(2, 'C'), 'A'); assert.equal(nextWorkout_(3, null), 'A');
+  assert.equal(nextWorkout_(3, 'A'), 'C'); assert.equal(nextWorkout_(4, null), 'B'); assert.equal(nextWorkout_(6, 'B'), 'A');   // Wed upper, Thu legs, Sat full
+  assert.equal(nextWorkout_(1, 'A'), 'B'); assert.equal(nextWorkout_(2, 'C'), 'A'); assert.equal(nextWorkout_(7, null), 'A');   // other days rotate
 });
