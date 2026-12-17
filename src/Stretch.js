@@ -94,9 +94,11 @@ function routineSeconds_(routine) {
 }
 
 // Demo videos: exercise or stretch name -> YouTube video ID (the part after "watch?v=" or "/shorts/").
-// Every one is a portrait YouTube Short. Where the DEMIC channel (youtube.com/@officialdemic, 3D-animated form clips) covers a move, its clip is used:
-// the dumbbell row, Romanian deadlift, shoulder press, Bulgarian and split squat, hip thrust, heel-raised squat, calf raise, push-up, lateral raise,
-// curl, triceps extension and shrug. DEMIC has nothing for the stretches, neck work, band moves, planks or mobility drills, so those come from other channels.
+// Most are portrait YouTube Shorts; some FIFA 11+ warm-up drills and a few stretches only exist as landscape clips. Where the DEMIC channel
+// (youtube.com/@officialdemic, 3D-animated form clips) covers a move, its clip is used: the dumbbell row, Romanian deadlift, shoulder press,
+// Bulgarian split squat, hip thrust, heel-raised goblet squat, calf raise, push-up, lateral raise, curl, triceps extension and shrug.
+// DEMIC has nothing for the stretches, neck work, band moves, planks, holds or mobility drills, so those come from other channels.
+// Dec 17 2026: three clips stopped playing (hip thrust, heel-raised goblet squat, split squat hold) and were swapped for working ones.
 // These are other people's videos; the app only plays them from YouTube, it doesn't copy them. To swap one, change its ID here.
 const VIDEOS = {
   // Added Dec 2026; each checked with YouTube's embed check (exists, can be played in the app). Warm-up drills: FIFA's official 11+ series.
@@ -132,8 +134,8 @@ const VIDEOS = {
   'Goblet squat': 'lRYBbchqxtI', 'Dumbbell floor press': 'UBmpZ7l5Nlk', 'One-arm dumbbell row': 'jyrudAO4Rxc',
   'Dumbbell Romanian deadlift': 'O2dUYS-YYus', 'Dumbbell shoulder press': '-aVIf0bgMEs', 'Band pull-apart': 'SuvO4TBwSu4',
   // Workout B
-  'Bulgarian split squat': '1bYdM_jK8nE', 'Single-leg Romanian deadlift': 'R_fJ6H3FlVw', 'Dumbbell hip thrust': 'c3K1Afir9kk',
-  'Heel-raised goblet squat': '0xjQPTonAs0', 'Standing calf raise': 'nkAh8pFrvEA', 'Dead bug': 'DqLL45uk2Tk',
+  'Bulgarian split squat': '1bYdM_jK8nE', 'Single-leg Romanian deadlift': 'R_fJ6H3FlVw', 'Dumbbell hip thrust': '_Io_XMxLkh0',
+  'Heel-raised goblet squat': 'ku5H2w4lC4M', 'Standing calf raise': 'nkAh8pFrvEA', 'Dead bug': 'DqLL45uk2Tk',
   // Workout C
   'Push-up': 'QCEyV-spfn8', 'Band row': 'bBpK36TAQww', 'Incline dumbbell press': '8fXfwG4ftaQ',
   'Dumbbell lateral raise': '-_XE4qbV7Yw', 'Dumbbell curl': 'pl3z_AihNzk', 'Overhead triceps extension': 'rFNQv9eae6I',
@@ -151,7 +153,7 @@ const VIDEOS = {
   '90/90 hip switch': 'GC7YJ217uoU', 'Hip CARs': '5hPHUGoVCI4', 'Pigeon pose': 'AI5A1PRYX7E', 'Frog stretch': 'orMZYFWo9P0',
   'Deep squat hold': 'poKi7JPfuxE', 'Cossack squat': 'MJvazUpmdZU',
   // Isometric holds
-  'Copenhagen plank': 'IXjQrC45D7s', 'Side plank': 'BFOyHDlY2UE', 'Split squat bottom hold': '-RffMuhmYc4',
+  'Copenhagen plank': 'IXjQrC45D7s', 'Side plank': 'BFOyHDlY2UE', 'Split squat bottom hold': 'RHAnkjpxgDA',
   'Single-leg glute bridge hold': 'n1IZ168x2Bw', 'Push-up bottom hold': 'QCEyV-spfn8', "Dumbbell farmer's hold": 'Ozp9nI_w4xo',
   'Single-leg calf raise hold': 'nkAh8pFrvEA',
   // Soccer armor project and warm-up

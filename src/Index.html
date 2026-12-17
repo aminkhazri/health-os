@@ -4,9 +4,10 @@
 <base target="_top">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health OS">
+<meta name="theme-color" content="#211e18">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Barlow:wght@500;600&family=Fraunces:opsz,wght@9..144,400..700&display=swap" rel="stylesheet">
 <?!= include('Parser'); ?>
 <?!= include('Foods'); ?>
 <?!= include('Energy'); ?>
@@ -26,7 +27,7 @@
 <?!= include('Body'); ?>
 <?!= include('Player'); ?>
 <style>
-  /* Theme: "Matchday" — floodlit-night slate, pitch-lime accent, condensed scoreboard type. One look in light and dark. */
+  /* Base theme rules. Since Dec 2026 the calm "Bossa" look in Calm.html loads after this block and sets the colours and type that show. */
   :root {
     color-scheme: dark;
     --bg: #0e1217; --surface-1: #161b23; --surface-2: #1f2630; --border: #2a3340;
@@ -607,7 +608,7 @@
   .plate { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
   .pl-ring { position: relative; width: 112px; height: 112px; flex: 0 0 auto; }
   .pl-ring svg { width: 112px; height: 112px; transform: rotate(-90deg); } .pl-ring circle { fill: none; stroke-width: 10; }
-  .pl-ring .bg { stroke: var(--border); } .pl-ring .fg { stroke: #ff9a4a; stroke-linecap: round; transition: stroke-dasharray .9s cubic-bezier(.2,.8,.3,1); }
+  .pl-ring .bg { stroke: var(--border); } .pl-ring .fg { stroke: var(--clay, #ff9a4a); stroke-linecap: round; transition: stroke-dasharray .9s cubic-bezier(.2,.8,.3,1); }
   .pl-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .pl-c b { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1; } .pl-c span { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
   .pl-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
@@ -685,7 +686,7 @@
   .ps-h { display: flex; justify-content: space-between; align-items: baseline; } .ps-h b { font-size: 15px; } .ps-h span { font-size: 13px; color: var(--text-secondary); }
   .ps-bar { position: relative; height: 10px; border-radius: 6px; background: var(--border); margin: 8px 0 6px; }
   .ps-bar i { display: block; height: 100%; border-radius: 6px; background: var(--lime); transition: width .9s cubic-bezier(.2,.8,.3,1); }
-  .ps-bar em { position: absolute; top: -4px; width: 3px; height: 18px; margin-left: -1px; border-radius: 2px; background: #ff9a4a; }
+  .ps-bar em { position: absolute; top: -4px; width: 3px; height: 18px; margin-left: -1px; border-radius: 2px; background: var(--clay, #ff9a4a); }
   .ps-msg { font-size: 12px; color: var(--text-secondary); } .pstrip.behind .ps-msg { color: #ffb36b; }
   .pp-row { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } .pp-row:empty { display: none; }
   #platePicks { margin: -4px 0 12px; }
@@ -740,6 +741,7 @@
   .q-row .check { width: 30px; height: 30px; border-radius: 50%; }
   .q-row.done { border-color: rgba(184,242,62,.35); }
 </style>
+<?!= include('Calm'); ?>
 </head>
 <body>
 <header class="hdr2">
@@ -1927,7 +1929,7 @@ function renderHome() {
     <div class="rl" style="color:${color}">${label}</div><div class="rs">${sub}</div></button>`;
   const rd = RD || readyNow(), kcal = T.kcal || 0, st = (A.day || {}).st || 0, sg = A.stepGoal || 8000;
   const rings = ring('Ready', rd ? rd.score : '—', rd ? rd.score / 100 : 0, 'var(--lime)', rd ? rd.headline.toLowerCase() : 'log morning', "show('work')")
-    + ring('Fuel', Math.round(kcal / (t.calories || 1) * 100) + '%', kcal / (t.calories || 1), '#ff9a4a', `${Math.round(kcal).toLocaleString()} kcal`, "openFold('food')")
+    + ring('Fuel', Math.round(kcal / (t.calories || 1) * 100) + '%', kcal / (t.calories || 1), 'var(--clay)', `${Math.round(kcal).toLocaleString()} kcal`, "openFold('food')")
     + ring('Move', st >= 1000 ? (st / 1000).toFixed(1) + 'k' : st, st / sg, 'var(--teal)', `of ${sg.toLocaleString()} steps`, "show('prog')");
   // Up next: today's planned workout, else the next useful thing
   const [y, m, d] = D.today.split('-').map(Number), dow = new Date(y, m - 1, d).getDay() || 7;
@@ -2216,7 +2218,7 @@ function renderPlate() {
       <div class="pl-c"><b>${T.kcal.toLocaleString()}</b><span>of ${Number(kt).toLocaleString()}</span></div></div>
     <div class="pl-side"><div class="pl-left">${left >= 0 ? `<b>${left.toLocaleString()}</b> kcal to go` : `<b>${(-left).toLocaleString()}</b> kcal over`}</div>
       ${macro('Protein', T.p, ` / ${G.protein || 150} g`, pp, 'var(--lime)')}
-      ${macro('Carbs', T.c, ' g', Math.min(100, T.c / 3), '#ff9a4a')}
+      ${macro('Carbs', T.c, ' g', Math.min(100, T.c / 3), 'var(--clay)')}
       ${macro('Fat', T.f, ' g', Math.min(100, T.f / 0.9), 'var(--teal)')}</div>`;
   const picks = curDate === D.today ? proteinPickHTML(2) : '';
   const row = $('platePicks'); if (row) row.innerHTML = picks;
@@ -2303,7 +2305,7 @@ function reward(text) {
   if (navigator.vibrate) navigator.vibrate(12);
 }
 function celebrate(msg) {
-  const colors = [css('--lime'), css('--teal'), '#ffffff', css('--warn')];
+  const colors = [css('--lime'), css('--teal'), css('--paper') || '#ffffff', css('--clay') || css('--warn')];
   for (let i = 0; i < 36; i++) { const c = document.createElement('i'); c.className = 'confetti';
     c.style.left = Math.random() * 100 + 'vw'; c.style.background = colors[i % 4]; c.style.animationDelay = Math.random() * .35 + 's';
     c.style.animationDuration = 1.1 + Math.random() * .8 + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 2400); }

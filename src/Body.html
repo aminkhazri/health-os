@@ -131,7 +131,7 @@ const BD_MUSCLES = {
   erectors:  { n: 'Lower back', lat: 'Erector spinae', g: 'core', does: 'Holds the spine straight. Works in deadlifts, RDLs and every carry.' },
 };
 const BD_GROUPS = { push: ['Push muscles', 12], pull: ['Pull muscles', 12], legs: ['Leg muscles', 15], core: ['Core', 8] };   // name, weekly set target
-const BD_COLORS = { push: '#b8f23e', pull: '#2dd4bf', legs: '#f2546b', core: '#a78bfa' };
+const BD_COLORS = { push: '#b7c99b', pull: '#95bcb2', legs: '#d8977a', core: '#b4a3d0' };
 // What each exercise works. p = main muscles, s = helpers (count half). kind: w = weighted (score from estimated 1-rep max vs bodyweight),
 // r = reps, h = hold seconds. ref = the result that scores 60 ("solid intermediate"). Rough guides, not lab numbers.
 const BD_EX = {
@@ -251,7 +251,7 @@ function countUp(el, to, ms) {
 
 // ---------- The figure. viewBox 0 0 200 440, midline x = 100. Muscles and bones are drawn for one side and mirrored for the other. ----------
 const BD_DEFS = `<defs>
-  <linearGradient id="bdSkin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#232a35"/><stop offset=".5" stop-color="#323b49"/><stop offset="1" stop-color="#232a35"/></linearGradient>
+  <linearGradient id="bdSkin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2e2a24"/><stop offset=".5" stop-color="#3d382f"/><stop offset="1" stop-color="#2e2a24"/></linearGradient>
   <radialGradient id="bdIdle" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#5a6577"/><stop offset="1" stop-color="#363e4c"/></radialGradient>
   <radialGradient id="bdFresh" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#d0655a"/><stop offset="1" stop-color="#8a2f28"/></radialGradient>
   <radialGradient id="bdRec" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#d9651a"/></radialGradient>
@@ -499,7 +499,7 @@ function renderBody() {
     return `<circle class="bd-ring-bg" cx="100" cy="100" r="${R}" style="stroke-dasharray:${quarter - gap} ${C};stroke-dashoffset:${-i * quarter}"/>`
       + (len > 0 ? `<circle class="bd-ring-fg" data-len="${len}" cx="100" cy="100" r="${R}" stroke="${BD_COLORS[g]}" style="stroke-dasharray:0 ${C};stroke-dashoffset:${-i * quarter}"/>` : ''); }).join('');   // no arc when empty: a round cap would draw a dot
   const mini = (g) => { const r = 13, c = 2 * Math.PI * r, d = Math.min(1, M.groupSets[g] / BD_GROUPS[g][1]);
-    return `<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/>${d > 0 ? `<circle cx="17" cy="17" r="${r}" fill="none" stroke="${BD_COLORS[g]}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c * d} ${c}"/>` : ''}</svg>`; };
+    return `<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="${r}" fill="none" stroke="rgba(241,233,216,.08)" stroke-width="5"/>${d > 0 ? `<circle cx="17" cy="17" r="${r}" fill="none" stroke="${BD_COLORS[g]}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c * d} ${c}"/>` : ''}</svg>`; };
   const rows = gk.map(g => { const ms = keys.filter(k => BD_MUSCLES[k].g === g), left = Math.max(0, BD_GROUPS[g][1] - M.groupSets[g]);
     return `<div class="bd-row" onclick="this.nextElementSibling.classList.toggle('open')">${mini(g)}<div class="t"><b>${BD_GROUPS[g][0]}</b><span>${M.groupSets[g]} / ${BD_GROUPS[g][1]} sets</span></div>
       <div class="go"><b>${left || '✓'}</b><span>${left ? 'to go' : 'done'}</span></div></div>

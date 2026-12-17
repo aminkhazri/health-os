@@ -1,0 +1,149 @@
+<!-- Theme: "Bossa". A calm, warm evening look in place of the old neon "Matchday" one: soft olive-brown background, cream paper,
+     a sage accent, terracotta and sea-green as quiet second colours, a soft serif for headings and big numbers, no glows,
+     no slanted or all-caps type. It loads last, so these rules win over the older theme rules above it. Layout and features are unchanged. -->
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #211e18; --surface-1: #2b2821; --surface-2: #36322a; --border: #47413a;
+    --text-primary: #f1e9d8; --text-secondary: #c9bea8; --text-muted: #988e7c;
+    --paper: #ece3cf; --ink: #2a2822; --sand: #d9c08f; --clay: #d8977a;
+    --lime: #b7c99b; --lime-ink: #1f2419; --teal: #95bcb2;
+    --accent: #b7c99b; --accent-ink: #1f2419; --good: #a9c78f; --warn: #e2b66e; --bad: #d98a7c;
+    --series-1: #95bcb2; --series-1-soft: rgba(149,188,178,.35); --ref: #8f8573;
+    --brass: var(--lime); --brass-hi: var(--lime); --brass-lo: var(--border);
+    --fg-kit: #f1e9d8; --fg-trim: #7f9f8f; --fg-boot: #d8977a;
+    --radius: 18px; --display: "Fraunces", Georgia, "Times New Roman", serif;
+    --glass: linear-gradient(transparent, transparent); --edge: 0 0 0 transparent; --lift: 0 0 0 transparent; --lime-glow: 0 0 0 transparent;
+    --wave: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 100' fill='%232a2822' fill-opacity='.16'><circle cx='6.0' cy='48.2' r='2.2'/><circle cx='13.2' cy='50.8' r='2.2'/><circle cx='20.4' cy='53.2' r='2.2'/><circle cx='27.6' cy='55.3' r='2.2'/><circle cx='34.8' cy='57.1' r='2.2'/><circle cx='42.0' cy='58.5' r='2.2'/><circle cx='49.2' cy='59.5' r='2.2'/><circle cx='56.4' cy='59.9' r='2.2'/><circle cx='63.6' cy='59.9' r='2.2'/><circle cx='70.8' cy='59.4' r='2.2'/><circle cx='78.0' cy='58.4' r='2.2'/><circle cx='85.2' cy='57.0' r='2.2'/><circle cx='92.4' cy='55.1' r='2.2'/><circle cx='99.6' cy='53.0' r='2.2'/><circle cx='106.8' cy='50.6' r='2.2'/><circle cx='114.0' cy='48.0' r='2.2'/><circle cx='121.2' cy='45.3' r='2.2'/><circle cx='128.4' cy='42.7' r='2.2'/><circle cx='135.6' cy='40.2' r='2.2'/><circle cx='142.8' cy='37.9' r='2.2'/><circle cx='150.0' cy='35.9' r='2.2'/><circle cx='157.2' cy='34.3' r='2.2'/><circle cx='164.4' cy='33.0' r='2.2'/><circle cx='171.6' cy='32.3' r='2.2'/><circle cx='178.8' cy='32.0' r='2.2'/><circle cx='186.0' cy='32.2' r='2.2'/><circle cx='193.2' cy='33.0' r='2.2'/><circle cx='200.4' cy='34.1' r='2.2'/><circle cx='207.6' cy='35.8' r='2.2'/><circle cx='214.8' cy='37.7' r='2.2'/><circle cx='222.0' cy='40.0' r='2.2'/><circle cx='229.2' cy='42.5' r='2.2'/><circle cx='236.4' cy='45.1' r='2.2'/><circle cx='243.6' cy='47.8' r='2.2'/><circle cx='250.8' cy='50.4' r='2.2'/><circle cx='258.0' cy='52.8' r='2.2'/><circle cx='265.2' cy='55.0' r='2.2'/><circle cx='272.4' cy='56.8' r='2.2'/><circle cx='279.6' cy='58.3' r='2.2'/><circle cx='286.8' cy='59.3' r='2.2'/><circle cx='294.0' cy='59.9' r='2.2'/><circle cx='301.2' cy='60.0' r='2.2'/><circle cx='308.4' cy='59.5' r='2.2'/><circle cx='315.6' cy='58.6' r='2.2'/><circle cx='6.0' cy='69.0' r='1.6'/><circle cx='13.2' cy='71.2' r='1.6'/><circle cx='20.4' cy='73.0' r='1.6'/><circle cx='27.6' cy='74.4' r='1.6'/><circle cx='34.8' cy='75.4' r='1.6'/><circle cx='42.0' cy='75.9' r='1.6'/><circle cx='49.2' cy='75.9' r='1.6'/><circle cx='56.4' cy='75.4' r='1.6'/><circle cx='63.6' cy='74.5' r='1.6'/><circle cx='70.8' cy='73.1' r='1.6'/><circle cx='78.0' cy='71.2' r='1.6'/><circle cx='85.2' cy='69.1' r='1.6'/><circle cx='92.4' cy='66.7' r='1.6'/><circle cx='99.6' cy='64.1' r='1.6'/><circle cx='106.8' cy='61.5' r='1.6'/><circle cx='114.0' cy='58.9' r='1.6'/><circle cx='121.2' cy='56.3' r='1.6'/><circle cx='128.4' cy='54.0' r='1.6'/><circle cx='135.6' cy='52.0' r='1.6'/><circle cx='142.8' cy='50.3' r='1.6'/><circle cx='150.0' cy='49.1' r='1.6'/><circle cx='157.2' cy='48.3' r='1.6'/><circle cx='164.4' cy='48.0' r='1.6'/><circle cx='171.6' cy='48.2' r='1.6'/><circle cx='178.8' cy='48.9' r='1.6'/><circle cx='186.0' cy='50.1' r='1.6'/><circle cx='193.2' cy='51.7' r='1.6'/><circle cx='200.4' cy='53.6' r='1.6'/><circle cx='207.6' cy='55.9' r='1.6'/><circle cx='214.8' cy='58.4' r='1.6'/><circle cx='222.0' cy='61.0' r='1.6'/><circle cx='229.2' cy='63.6' r='1.6'/><circle cx='236.4' cy='66.2' r='1.6'/><circle cx='243.6' cy='68.7' r='1.6'/><circle cx='250.8' cy='70.9' r='1.6'/><circle cx='258.0' cy='72.7' r='1.6'/><circle cx='265.2' cy='74.2' r='1.6'/><circle cx='272.4' cy='75.3' r='1.6'/><circle cx='279.6' cy='75.9' r='1.6'/><circle cx='286.8' cy='76.0' r='1.6'/><circle cx='294.0' cy='75.6' r='1.6'/><circle cx='301.2' cy='74.7' r='1.6'/><circle cx='308.4' cy='73.3' r='1.6'/><circle cx='315.6' cy='71.6' r='1.6'/></svg>");
+  }
+  /* Quiet type everywhere: no shouting capitals, no slant, no glow. */
+  *, *::before, *::after { font-style: normal !important; text-transform: none !important; letter-spacing: normal !important; text-shadow: none !important; }
+  *:not(input):not(textarea), *::before, *::after { box-shadow: none !important; }
+  input:focus, textarea:focus { border-color: var(--lime) !important; box-shadow: 0 0 0 2px rgba(183,201,155,.22) !important; }
+  button:focus-visible, input:focus-visible { outline-color: var(--lime); }
+
+  body { background: radial-gradient(90% 40% at 50% -8%, rgba(236,227,207,.07), transparent 70%), var(--bg); background-attachment: fixed; color: var(--text-primary); }
+
+  /* Header */
+  header .greet, header .bigdate, header .sub, header .quote { font-family: inherit; }
+  header .greet, .tile .v, .hero .v { background: none !important; -webkit-background-clip: border-box; background-clip: border-box; filter: none; }
+  header .greet { color: var(--text-primary); } .tile .v { color: var(--text-primary); } .hero .v { color: var(--lime); }
+  header.hdr2 .greet { color: var(--teal); }
+  header.hdr2 .h-name { font-family: var(--display); font-weight: 500; }
+  .hdr2 .h-av .fg { stroke: var(--sand); }
+  .hdr2 .h-av em { background: var(--sand); color: var(--ink); }
+  .hdr2 .h-streak { background: rgba(216,151,122,.14); color: var(--clay); }
+  .hdr2 .h-quote { background: var(--surface-1); }
+  .hdr2 .h-quote, header .quote { font-family: var(--display); font-style: italic !important; font-weight: 400; line-height: 1.5; }
+  .hdr2 .q-mark { color: var(--clay); font-family: var(--display); font-weight: 400; }
+  .ovr { background: var(--lime); color: var(--lime-ink); }
+  .ovr b { font-weight: 600; }
+
+  /* Cards, headings, buttons */
+  .card, .tile, .gauges, .ring, .mt, .q-row, .pstrip, .busy-pick, .vt, .hdr2 .h-quote { background: var(--surface-1); border-color: var(--border); }
+  .card h2 { font-weight: 600; font-size: 18px; color: var(--text-primary); }
+  .card h2::before { width: 7px; height: 7px; border-radius: 50%; transform: none; background: var(--lime); }
+  .primary, .qa button { font-family: inherit; font-weight: 600; font-size: 17px; border-radius: 999px; background: var(--paper); color: var(--ink); }
+  .qa button { font-size: 16px; }
+  .seg button, .chip, .sugg button, .cats button, .qbtns button, .btn2, .ask .chips2 button, .flist .fr button { border-radius: 12px; }
+  .qbtns button { background: var(--surface-2); border-color: var(--border); color: var(--text-primary); }
+  input, textarea { background: #1b1914; }
+  input::placeholder, textarea::placeholder { color: #776e60; }
+  .toast { background: var(--paper); color: var(--ink); }
+  .mealtag { border-color: var(--sand); color: var(--sand); }
+  .datebar .d { font-weight: 600; }
+  .tile .v, .hero .v { font-weight: 600; }
+
+  /* Home: rings, up next as a little paper card with a dotted wave, quick-log sheet, dock */
+  .ring .rl { font-weight: 700; }
+  .upnext { background: var(--wave) right -20px bottom -6px / 300px auto no-repeat, var(--paper); color: var(--ink); }
+  .upnext .t { font-weight: 600; font-size: 30px; }
+  .upnext .go { background: var(--ink); color: var(--paper); border-radius: 999px; }
+  .upnext .alt { border-radius: 999px; border-width: 1.5px; }
+  .upnext.rest { background: var(--surface-1); color: var(--text-primary); }
+  .upnext.rest .go { background: var(--paper); color: var(--ink); }
+  nav.dock { background: rgba(43,40,33,.94); box-shadow: 0 10px 26px rgba(0,0,0,.28) !important; }
+  nav.dock .dock-plus { background: var(--lime); color: var(--lime-ink); }
+  .qsheet { background: rgba(20,17,12,.55); }
+  .qs-panel { background: var(--surface-1); }
+  .qs-grid button, .mc-i, .mt-pm { background: var(--surface-2); }
+  .meal-pick button, .bc-i, .tb { background: var(--surface-2); }
+  .save-fab { background: var(--paper); color: var(--ink); }
+  .fold.am-first { border-color: var(--lime); }
+
+  /* Player card (level, attributes, XP) in sand and paper instead of gold on green */
+  .pcard { border: 1px solid var(--border); background: var(--surface-1); }
+  .pc-ovr { color: var(--sand); border-right-color: var(--border); }
+  .pc-ovr b { font-weight: 600; }
+  .pc-ovr em { background: var(--sand); color: var(--ink); }
+  .pc-name { font-weight: 600; }
+  .pc-sub, .pc-today, .pc-xp .l span { color: var(--text-secondary); }
+  .pc-tip, .pc-xp .l { color: var(--text-primary); }
+  .pc-attrs button { background: var(--surface-2); color: var(--text-primary); }
+  .pc-attrs button.on { background: var(--sand); color: var(--ink); }
+  .pc-attrs button.lock::after { background: var(--text-muted); }
+  .pc-bar { background: var(--surface-2); } .pc-bar i { background: var(--sand); }
+  .pc-today b { color: var(--sand); }
+  .pc-troph { background: var(--surface-2); border-color: var(--border); color: var(--text-primary); }
+  .tb.bronze .tb-i { border-color: #c08a5c; } .tb.silver .tb-i { border-color: #c9c1b2; } .tb.gold .tb-i { border-color: var(--sand); }
+
+  /* Gauges: soft flat fills, no slant, no pulsing */
+  .g-head { font-family: var(--display); font-weight: 600; }
+  .g-sub { color: var(--text-secondary); }
+  .g-track { transform: none; height: 22px; border-radius: 11px; border: 0; background: var(--surface-2); }
+  .g-fill { border-radius: 11px; } .g-fill::after, .g-ticks { display: none; }
+  .g-text { transform: none; color: #fbf6ea; text-shadow: 0 1px 2px rgba(0,0,0,.45) !important; }
+  .kcal .g-fill { background: #c9825f; } .water .g-fill { background: #6f9bb8; } .caf .g-fill { background: #9b86bd; }
+  .caf.over .g-fill { background: #c06a5c; } .steps .g-fill { background: #8fa876; } .calm .g-fill { background: #6fa194; } .flex .g-fill { background: #a08ac4; }
+  .gauge.full .g-fill, .caf.over .g-fill { animation: none !important; }
+  .vt { background: var(--surface-1); }
+  .vt.water { --c: #7fa9c4; } .vt.steps { --c: #95bcb2; } .vt.calm { --c: #a99bd0; } .vt.flex { --c: #b7c99b; } .vt.caf { --c: #b9a2cf; } .vt.over { --c: #d98a7c; }
+  .vt-done { color: var(--ink); }
+  .bar > i { background: var(--lime); }
+  .cool { border-color: rgba(149,188,178,.4); background: var(--surface-1); }
+  .busy-card { border-color: rgba(216,151,122,.45); background: var(--surface-1); }
+  .busy-card.back { border-color: rgba(149,188,178,.45); background: var(--surface-1); }
+
+  /* Breathing, stretch timer and video screens */
+  .breath { background: radial-gradient(circle at 50% 40%, #2d332b, #1a1813 72%); }
+  .b-orb { border-color: var(--teal); background: radial-gradient(circle, rgba(149,188,178,.5), rgba(149,188,178,.1)); box-shadow: 0 0 44px rgba(149,188,178,.22) !important; }
+  .b-ring { border-color: var(--teal); }
+  .b-word { font-weight: 500; }
+  .vid { background: rgba(24,21,16,.97); }
+  .vid-frame, .s-fig { border-radius: 18px; }
+  .s-count, .v-timer .n, .b-clock { font-weight: 500; }
+  .s-count.last, .v-timer .n.last { color: var(--clay); }
+  .fg-glow { fill: var(--lime); } .fg-glowline { stroke: var(--lime); }
+  .fg-block { fill: var(--surface-2); stroke: #5a5246; } .fg-wall { stroke: #5a5246; }
+  .flist .fh { color: var(--sand); }
+
+  /* Guided workout player */
+  .gw { background: radial-gradient(80% 45% at 50% 0%, rgba(236,227,207,.08), transparent 70%), #1d1a15; }
+  .gw-x, .gw-step button { background: rgba(241,233,216,.06); }
+  .gw-segs i { background: rgba(241,233,216,.12); } .gw-segs i b { background: var(--lime); }
+  .gw-ex { font-family: inherit; font-weight: 600; font-size: 14px; color: var(--teal); }
+  .gw-name { font-weight: 600; font-size: 31px; line-height: 1.1; }
+  .gw-set b, .gw-stats b, .gw-step input, .gw-ring .n b { font-weight: 500; }
+  .gw-step, .gw-next, .gw-stats div { background: rgba(241,233,216,.04); }
+  .gw-ring .bg { stroke: rgba(241,233,216,.1); }
+  .gw-ring .fg { stroke: var(--teal); } .gw-ring.hold .fg { stroke: var(--lime); }
+  .gw-next.soon { border-color: rgba(183,201,155,.4); background: rgba(183,201,155,.07); }
+  .gw-links button.sure { color: var(--clay); }
+  .gw-done h3 { background: none !important; -webkit-background-clip: border-box; background-clip: border-box; color: var(--lime); font-weight: 600; }
+
+  /* Body map */
+  .bd-floor { background: radial-gradient(closest-side, rgba(149,188,178,.16), transparent); }
+  .bd-pick .big { background: var(--lime); color: var(--lime-ink); font-weight: 600; }
+  .bd-meter i { transform: none; background: rgba(241,233,216,.08); } .bd-meter i.on { background: var(--lime); }
+
+  /* Soft tints in place of the old neon-lime ones */
+  .pp, .ask .guess { border-color: rgba(183,201,155,.3); background: rgba(183,201,155,.07); }
+  .meal-pick button.on, .obj-grid .chip.on { background: rgba(183,201,155,.14); }
+  .mc.cur, .bc-i.on, .q-row.done, .sugg button.pf { border-color: rgba(183,201,155,.4); }
+  .pstrip.behind { border-color: rgba(216,151,122,.45); } .pstrip.done { border-color: rgba(183,201,155,.45); }
+  .pstrip.behind .ps-msg { color: var(--clay); }
+  .cool-steps li::before { background: rgba(149,188,178,.16); }
+  .pc-troph b { color: var(--sand); } .pc-troph span { color: var(--text-secondary); }
+
+  @media (prefers-reduced-motion: reduce) { .upnext { background-position: right -20px bottom -6px; } }
+</style>
