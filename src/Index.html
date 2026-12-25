@@ -1468,14 +1468,37 @@ function undoStretch() {
 // ---------- Demo videos: the player is only created when you tap Demo, so videos cost nothing until then. ----------
 // Every demo is a portrait YouTube Short, played muted on a loop with YouTube's own controls switched off. A clear cover sits over the player,
 // so tapping never opens YouTube's menus; if a phone refuses to start the clip by itself, a tap on it starts it.
-function clipHTML(name) {
-  const id = (D.videos || {})[name];
+/** Which clip to show for a move: the main clip, or its backup when the weekly check (or a failed play) marked the main one broken.
+ *  With `not`, the backup for a clip that just failed (null when there is none left to try). */
+function clipId(name, not) {
+  const main = (D.videos || {})[name], back = (D.videoBackups || {})[name], broken = D.videoBroken || [];
+  if (not) return back && back !== not ? back : null;
+  return main && back && broken.includes(main) ? back : (main || back || '');
+}
+function clipHTML(name, pick) {
+  const id = pick || clipId(name);
   if (!id) return '<div class="muted" style="padding:20px">No video saved for this one yet.</div>';
   // Note: no "//" inside a backtick string here. Apps Script's template step treats it as a comment and cuts the line.
-  const src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&rel=0&fs=0&disablekb=1&iv_load_policy=3&enablejsapi=1';
-  return '<iframe src="' + src + '" title="' + esc(name) + ' demo" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
+  const src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&rel=0&fs=0&disablekb=1&iv_load_policy=3&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+  return '<iframe src="' + src + '" title="' + esc(name) + ' demo" data-clip="' + esc(name) + '" data-id="' + id + '"' + (pick ? ' data-swapped="1"' : '') +
+    ' onload="clipListen(this)" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
     '<button class="vcover" aria-label="Start the video" onclick="clipPlay(this)"></button>';
 }
+/** Ask the player to tell us about errors (YouTube only sends them after this "listening" hello). */
+function clipListen(f) { let n = 0; const t = setInterval(() => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) {} if (++n >= 6) clearInterval(t); }, 500); }
+// When YouTube says a clip can't play here (removed, private or blocked), swap in the move's backup clip and note the broken one in the Sheet.
+window.addEventListener('message', e => {
+  if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+  if (!d || d.event !== 'onError') return;
+  const f = [...document.querySelectorAll('iframe[data-clip]')].find(x => x.contentWindow === e.source);
+  if (!f || f.dataset.reported) return;
+  f.dataset.reported = '1';
+  const name = f.dataset.clip, bad = f.dataset.id, alt = f.dataset.swapped ? null : clipId(name, bad);
+  D.videoBroken = (D.videoBroken || []).concat(bad);
+  google.script.run.withFailureHandler(() => {}).reportBrokenVideo(bad);
+  if (alt) f.parentNode.innerHTML = clipHTML(name, alt);
+});
 function clipPlay(btn) { try { btn.previousElementSibling.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*'); } catch (e) {} }
 function demo(name) {
   $('vTitle').textContent = name; $('vCue').textContent = (D.stretches || {})[name] || '';

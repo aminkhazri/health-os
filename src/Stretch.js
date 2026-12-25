@@ -94,11 +94,13 @@ function routineSeconds_(routine) {
 }
 
 // Demo videos: exercise or stretch name -> YouTube video ID (the part after "watch?v=" or "/shorts/").
-// Most are portrait YouTube Shorts; some FIFA 11+ warm-up drills and a few stretches only exist as landscape clips. Where the DEMIC channel
-// (youtube.com/@officialdemic, 3D-animated form clips) covers a move, its clip is used: the dumbbell row, Romanian deadlift, shoulder press,
-// Bulgarian split squat, hip thrust, heel-raised goblet squat, calf raise, push-up, lateral raise, curl, triceps extension and shrug.
-// DEMIC has nothing for the stretches, neck work, band moves, planks, holds or mobility drills, so those come from other channels.
+// Most are portrait YouTube Shorts; some FIFA 11+ warm-up drills and a few stretches only exist as landscape clips. The dumbbell moves
+// used to come from the DEMIC channel (3D-animated form clips) until DEMIC took those clips down in Dec 2026; see the note below.
 // Dec 17 2026: three clips stopped playing (hip thrust, heel-raised goblet squat, split squat hold) and were swapped for working ones.
+// Dec 20 2026: DEMIC took down almost its whole library, so all 12 of its clips (14 moves) were swapped for Shorts from other
+// channels, and every move got a backup clip (VIDEO_BACKUPS below). VideoCheck.js keeps a list of them and records any that fail to play.
+// Dec 24 2026: two of those new clips (standing calf raise, dumbbell shrug) were removed by their channel; their backups became
+// the main clips and new backups were added.
 // These are other people's videos; the app only plays them from YouTube, it doesn't copy them. To swap one, change its ID here.
 const VIDEOS = {
   // Added Dec 2026; each checked with YouTube's embed check (exists, can be played in the app). Warm-up drills: FIFA's official 11+ series.
@@ -131,14 +133,14 @@ const VIDEOS = {
   'Plant and cut': 'mFpOPRUohgA',
 
   // Workout A
-  'Goblet squat': 'lRYBbchqxtI', 'Dumbbell floor press': 'UBmpZ7l5Nlk', 'One-arm dumbbell row': 'jyrudAO4Rxc',
-  'Dumbbell Romanian deadlift': 'O2dUYS-YYus', 'Dumbbell shoulder press': '-aVIf0bgMEs', 'Band pull-apart': 'SuvO4TBwSu4',
+  'Goblet squat': 'lRYBbchqxtI', 'Dumbbell floor press': 'UBmpZ7l5Nlk', 'One-arm dumbbell row': 'WOnc1kTERm8',
+  'Dumbbell Romanian deadlift': 'hu3jRvTc_po', 'Dumbbell shoulder press': 'k6tzKisR3NY', 'Band pull-apart': 'SuvO4TBwSu4',
   // Workout B
-  'Bulgarian split squat': '1bYdM_jK8nE', 'Single-leg Romanian deadlift': 'R_fJ6H3FlVw', 'Dumbbell hip thrust': '_Io_XMxLkh0',
-  'Heel-raised goblet squat': 'ku5H2w4lC4M', 'Standing calf raise': 'nkAh8pFrvEA', 'Dead bug': 'DqLL45uk2Tk',
+  'Bulgarian split squat': 'or1frhkjBDc', 'Single-leg Romanian deadlift': 'R_fJ6H3FlVw', 'Dumbbell hip thrust': 'QqtLsnNthbA',
+  'Heel-raised goblet squat': 'whLoBR-2QJg', 'Standing calf raise': 'fZYTVO9-Ggk', 'Dead bug': 'DqLL45uk2Tk',
   // Workout C
-  'Push-up': 'QCEyV-spfn8', 'Band row': 'bBpK36TAQww', 'Incline dumbbell press': '8fXfwG4ftaQ',
-  'Dumbbell lateral raise': '-_XE4qbV7Yw', 'Dumbbell curl': 'pl3z_AihNzk', 'Overhead triceps extension': 'rFNQv9eae6I',
+  'Push-up': 'UBSR9UHfVbc', 'Band row': 'bBpK36TAQww', 'Incline dumbbell press': '8fXfwG4ftaQ',
+  'Dumbbell lateral raise': 'xyK8UiC-BUw', 'Dumbbell curl': 'ZD0a8BK_0hQ', 'Overhead triceps extension': 'b_r_LW4HEcM',
   // Stretches
   'Cat-cow': '2of247Kt0tU', "Child's pose": '0KCP6cIzWoc', "World's greatest stretch": '7XheaZERvBQ',
   'Downward dog': 'M-3LOTCxLLw', 'Thread the needle': 'h6_v-dZGLjY', 'Half-kneeling hip flexor stretch': 'k9kK6su9F1c',
@@ -146,7 +148,7 @@ const VIDEOS = {
   'Butterfly stretch': 'kSHtwLxEEHw', 'Doorway chest stretch': 'O8rJw_TmC1Y', 'Supine spinal twist': 'ElKoMMaTPCM',
   // Neck project
   'Supine chin tuck': 'SCR25jcSVnU', 'Neck isometric hold': '-6ImdM-JmUU', 'Prone neck extension': 'G46gkrfa0NU',
-  'Side-lying neck raise': 'QzDNcfVBS3U', 'Dumbbell shrug': 'x22AJbViigk',
+  'Side-lying neck raise': 'QzDNcfVBS3U', 'Dumbbell shrug': 'VkZQsM7ZfsI',
   // Calves project
   'Single-leg deficit calf raise': 'E1mG5L9rpFc', 'Seated dumbbell calf raise': 'ar8nav0jGoE', 'Tibialis raise': 'pQcvW08rnAk',
   // Hip mobility project
@@ -154,14 +156,99 @@ const VIDEOS = {
   'Deep squat hold': 'poKi7JPfuxE', 'Cossack squat': 'MJvazUpmdZU',
   // Isometric holds
   'Copenhagen plank': 'IXjQrC45D7s', 'Side plank': 'BFOyHDlY2UE', 'Split squat bottom hold': 'RHAnkjpxgDA',
-  'Single-leg glute bridge hold': 'n1IZ168x2Bw', 'Push-up bottom hold': 'QCEyV-spfn8', "Dumbbell farmer's hold": 'Ozp9nI_w4xo',
-  'Single-leg calf raise hold': 'nkAh8pFrvEA',
+  'Single-leg glute bridge hold': 'n1IZ168x2Bw', 'Push-up bottom hold': 'RTwLwjltBk8', "Dumbbell farmer's hold": 'Ozp9nI_w4xo',
+  'Single-leg calf raise hold': 'We-HwkZJJPE',
   // Soccer armor project and warm-up
   'Nordic hamstring curl': 'glgjhCwJIIY',   // at-home setup with no partner
   'Easy jog': 'OEvZHDRK9Xs',                // an overview of the whole FIFA 11+ warm-up, shown at the start of the routine
 };
 
+// Backup clip for every move. The app plays it when the main clip is marked broken in the "Video check" tab, or when the main clip
+// fails to play on the phone. Picked Dec 2026 from YouTube Shorts with the move in the title, checked by sight and by real embedded playback.
+const VIDEO_BACKUPS = {
+  'Bodyweight squat': '-5LhNSMBrEs',
+  'Reverse lunge': 'b_2qgdXT_QQ',
+  'Glute bridge': 'LORVjN2bg5o',
+  'Plank': 'Nh4gKKqBbAo',
+  'Cross-body shoulder stretch': 'FF_D0ysodVo',
+  'Overhead triceps stretch': '-WFQhIRimnw',
+  'Side-lying quad stretch': 'nUoSkE8eJO8',
+  'Bent-knee calf stretch': 'Uxgkn4QWSZc',
+  'Kneeling shin stretch': 'rxI3tuqUfNQ',
+  'Wall biceps stretch': 'gamhEpBd5rU',
+  'Wrist flexor stretch': 'terw732ixVo',
+  "Child's pose side reach": '08hDppgS370',
+  'Neck side stretch': 'TJp7Y7zdVgQ',
+  'Cobra stretch': 'NP4PrPHpQIE',
+  'Standing side bend': 'H5bjGU7hUeA',
+  'Knees-to-chest': 'iAaLLSALFMg',
+  'Skater hop and stick': 'AYMVfVLRhFk',
+  'Single-leg squat to chair': 'NxJz1BTiSnQ',
+  'Single-leg balance reach': '3sYSk-aVFac',
+  'Jog with hip out': 'OEvZHDRK9Xs',
+  'Jog with hip in': 'OEvZHDRK9Xs',
+  'Side shuffle': 'OOoU9Ym7O1c',
+  'Quick forward and back runs': 'DM_MiqLcEWI',
+  'Squat to calf raise': 'k_j0U4mzDX0',
+  'Vertical jumps': 'y0_Xz6eeuiY',
+  'Bounding run': 'p6-_F8K886o',
+  'Plant and cut': 'wJtKgDRNDbQ',
+  'Goblet squat': '7-80HiXX1K8',
+  'Dumbbell floor press': 'k8fvMnz42-g',
+  'One-arm dumbbell row': 'zsqDaduikEU',
+  'Dumbbell Romanian deadlift': 'fW8-0VV13w4',
+  'Dumbbell shoulder press': 'e_R-s8Yw-B4',
+  'Band pull-apart': 'ctSWwZ33ylU',
+  'Bulgarian split squat': 'UwiKYIBPy-Y',
+  'Single-leg Romanian deadlift': 's32cCgmRV3I',
+  'Dumbbell hip thrust': 'wYT_Ru0yGD0',
+  'Heel-raised goblet squat': '8_6qdQ-TaNY',
+  'Standing calf raise': 'hiufVkeXz3Y',
+  'Dead bug': 'ZfZnirOwTcU',
+  'Push-up': 'HHRDXEG1YCU',
+  'Band row': 'yzCxAbfKImQ',
+  'Incline dumbbell press': '5orOHJL2qS4',
+  'Dumbbell lateral raise': 'JMt_uxE8bBc',
+  'Dumbbell curl': 'iui51E31sX8',
+  'Overhead triceps extension': 'mZ2Dfvwp2iI',
+  'Cat-cow': 'FyCuSE3mDcc',
+  "Child's pose": '3ML1-_K8cWQ',
+  "World's greatest stretch": '4ikX8CvfeAI',
+  'Downward dog': 'T9ZA30LL-kY',
+  'Thread the needle': 'gyew25Vaqj8',
+  'Half-kneeling hip flexor stretch': 'V01aVqxOhbU',
+  'Lying hamstring stretch': 'GgQ_BjstYJc',
+  'Figure-four stretch': '9xTQrtMcytM',
+  'Standing calf stretch': '7SO6QzfBRaE',
+  'Butterfly stretch': '6ki_Im1jFBI',
+  'Doorway chest stretch': 'PWGuI3rTRx0',
+  'Supine spinal twist': 'lyhWPzuGUHc',
+  'Supine chin tuck': 'Jv6WlMVta0Q',
+  'Neck isometric hold': 'j5X4NYI0PXA',
+  'Prone neck extension': 'NfAT1cChMww',
+  'Side-lying neck raise': '_zsfu6_MT8A',
+  'Dumbbell shrug': 'j2-RccWDhDo',
+  'Single-leg deficit calf raise': 'Gib5N2U6gDM',
+  'Seated dumbbell calf raise': 'E7ks2N1SJ5M',
+  'Tibialis raise': '-rP_9ZVBf9M',
+  '90/90 hip switch': 'F5owFeKgpoc',
+  'Hip CARs': 'C4MDREc9ERg',
+  'Pigeon pose': 'pjmR5Kacu1w',
+  'Frog stretch': '1wpyPsr0Rx0',
+  'Deep squat hold': 'LPa3LKlQ7eU',
+  'Cossack squat': 'rA_cC0Y6TWI',
+  'Copenhagen plank': 'Rwap0_j5i5A',
+  'Side plank': 'BtM0a9x1F5o',
+  'Split squat bottom hold': 'egByzktIWZo',
+  'Single-leg glute bridge hold': 'wGyDZHJZ18M',
+  'Push-up bottom hold': 'vOFLX1TcFw4',
+  "Dumbbell farmer's hold": '3CYMg06AGt0',
+  'Single-leg calf raise hold': 'RHJIiWflo_s',
+  'Nordic hamstring curl': 'GzxNzNRy9T0',
+  'Easy jog': 'j2wj7-5ZHI0',
+};
+
 // Moves with no demo clip yet: their cue text is shown instead. Add a clip to VIDEOS and remove the name here.
 const VIDEO_PENDING = ['Walk it off', 'Cool-down breathing'];   // no demo needed: the cue says it all
 
-if (typeof module !== 'undefined') module.exports = { STRETCHES, STRETCH_ROUTINES, VIDEOS, VIDEO_PENDING, routineSeconds_ }; // Node tests only
+if (typeof module !== 'undefined') module.exports = { STRETCHES, STRETCH_ROUTINES, VIDEOS, VIDEO_BACKUPS, VIDEO_PENDING, routineSeconds_ }; // Node tests only
