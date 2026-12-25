@@ -98,7 +98,9 @@ function routineSeconds_(routine) {
 // used to come from the DEMIC channel (3D-animated form clips) until DEMIC took those clips down in Dec 2026; see the note below.
 // Dec 17 2026: three clips stopped playing (hip thrust, heel-raised goblet squat, split squat hold) and were swapped for working ones.
 // Dec 20 2026: DEMIC took down almost its whole library, so all 12 of its clips (14 moves) were swapped for Shorts from other
-// channels, and every move got a backup clip (VIDEO_BACKUPS below). VideoCheck.js checks all of them weekly.
+// channels, and every move got a backup clip (VIDEO_BACKUPS below). VideoCheck.js keeps a list of them and records any that fail to play.
+// Dec 24 2026: two of those new clips (standing calf raise, dumbbell shrug) were removed by their channel; their backups became
+// the main clips and new backups were added.
 // These are other people's videos; the app only plays them from YouTube, it doesn't copy them. To swap one, change its ID here.
 const VIDEOS = {
   // Added Dec 2026; each checked with YouTube's embed check (exists, can be played in the app). Warm-up drills: FIFA's official 11+ series.
@@ -135,7 +137,7 @@ const VIDEOS = {
   'Dumbbell Romanian deadlift': 'hu3jRvTc_po', 'Dumbbell shoulder press': 'k6tzKisR3NY', 'Band pull-apart': 'SuvO4TBwSu4',
   // Workout B
   'Bulgarian split squat': 'or1frhkjBDc', 'Single-leg Romanian deadlift': 'R_fJ6H3FlVw', 'Dumbbell hip thrust': 'QqtLsnNthbA',
-  'Heel-raised goblet squat': 'whLoBR-2QJg', 'Standing calf raise': 'fMyURoIvEB0', 'Dead bug': 'DqLL45uk2Tk',
+  'Heel-raised goblet squat': 'whLoBR-2QJg', 'Standing calf raise': 'fZYTVO9-Ggk', 'Dead bug': 'DqLL45uk2Tk',
   // Workout C
   'Push-up': 'UBSR9UHfVbc', 'Band row': 'bBpK36TAQww', 'Incline dumbbell press': '8fXfwG4ftaQ',
   'Dumbbell lateral raise': 'xyK8UiC-BUw', 'Dumbbell curl': 'ZD0a8BK_0hQ', 'Overhead triceps extension': 'b_r_LW4HEcM',
@@ -146,7 +148,7 @@ const VIDEOS = {
   'Butterfly stretch': 'kSHtwLxEEHw', 'Doorway chest stretch': 'O8rJw_TmC1Y', 'Supine spinal twist': 'ElKoMMaTPCM',
   // Neck project
   'Supine chin tuck': 'SCR25jcSVnU', 'Neck isometric hold': '-6ImdM-JmUU', 'Prone neck extension': 'G46gkrfa0NU',
-  'Side-lying neck raise': 'QzDNcfVBS3U', 'Dumbbell shrug': 'xUJzi1OwkIg',
+  'Side-lying neck raise': 'QzDNcfVBS3U', 'Dumbbell shrug': 'VkZQsM7ZfsI',
   // Calves project
   'Single-leg deficit calf raise': 'E1mG5L9rpFc', 'Seated dumbbell calf raise': 'ar8nav0jGoE', 'Tibialis raise': 'pQcvW08rnAk',
   // Hip mobility project
@@ -201,7 +203,7 @@ const VIDEO_BACKUPS = {
   'Single-leg Romanian deadlift': 's32cCgmRV3I',
   'Dumbbell hip thrust': 'wYT_Ru0yGD0',
   'Heel-raised goblet squat': '8_6qdQ-TaNY',
-  'Standing calf raise': 'fZYTVO9-Ggk',
+  'Standing calf raise': 'hiufVkeXz3Y',
   'Dead bug': 'ZfZnirOwTcU',
   'Push-up': 'HHRDXEG1YCU',
   'Band row': 'yzCxAbfKImQ',
@@ -225,7 +227,7 @@ const VIDEO_BACKUPS = {
   'Neck isometric hold': 'j5X4NYI0PXA',
   'Prone neck extension': 'NfAT1cChMww',
   'Side-lying neck raise': '_zsfu6_MT8A',
-  'Dumbbell shrug': 'VkZQsM7ZfsI',
+  'Dumbbell shrug': 'j2-RccWDhDo',
   'Single-leg deficit calf raise': 'Gib5N2U6gDM',
   'Seated dumbbell calf raise': 'E7ks2N1SJ5M',
   'Tibialis raise': '-rP_9ZVBf9M',

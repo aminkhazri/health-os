@@ -1,19 +1,22 @@
 /**
- * Weekly video check. Free: it runs inside your own Google account and needs no new permission.
+ * Video check: keeps every move playing a clip that works.
  *
  * How it works:
- *  1. installVideoCheck() (run once from the editor) adds a time-driven trigger that calls checkVideos() every Saturday morning.
- *  2. checkVideos() lists every main and backup demo clip in the "Video check" tab of the Sheet and gives each row a formula that
- *     asks YouTube's public oEmbed address about the clip (IMPORTDATA). YouTube answers with an error when a clip was removed,
- *     made private or blocked from playing on other sites, so the row reads "broken"; otherwise "ok".
- *  3. Once the answers are in, they are saved as plain values (so the Sheet doesn't keep asking) and the app's cache is cleared.
- *     The app then plays a move's backup clip whenever its main clip is marked broken.
- *  4. In between checks, if a clip fails to play on your phone, the app switches to the backup on the spot and marks it here too.
+ *  1. The app asks YouTube's player to report errors. When a clip can't play (removed, private or blocked from other sites),
+ *     the app swaps in that move's backup clip on the spot (VIDEO_BACKUPS in Stretch.js).
+ *  2. It also marks the broken clip "broken" in the "Video check" tab of the Sheet (reportBrokenVideo), so from then on the
+ *     backup plays straight away.
+ *  3. listVideos() (run from the editor) fills the tab with every main and backup clip and clears old marks.
+ *     To clear one mark by hand, empty its Status cell.
  * No emails or pop-ups: the tab is the only record.
+ *
+ * Not set up: an automatic weekly check from Google's servers. Asking YouTube from there needs the extra
+ * "connect to an external service" permission, which only the owner can approve. A free sheet-formula version was tried on
+ * Dec 24 2026 and doesn't work: YouTube never answers the Sheet's request, so every clip looked broken.
  */
 const VIDEO_CHECK_TAB = 'Video check';
 
-/** Every clip to check: [move, 'main' or 'backup', video ID]. */
+/** Every clip: [move, 'main' or 'backup', video ID]. */
 function videoRows_() {
   const rows = [];
   Object.keys(VIDEOS).forEach(n => {
@@ -24,40 +27,22 @@ function videoRows_() {
 }
 
 function videoTab_(ss) {
-  const sh = ss.getSheetByName(VIDEO_CHECK_TAB) || ss.insertSheet(VIDEO_CHECK_TAB);
-  return sh;
+  return ss.getSheetByName(VIDEO_CHECK_TAB) || ss.insertSheet(VIDEO_CHECK_TAB);
 }
 
-/** WEEKLY: check every clip and record the result in the "Video check" tab. */
-function checkVideos() {
-  const ss = ss_(), sh = videoTab_(ss), rows = videoRows_(), n = rows.length;
-  const stamp = Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyyMMddHH');   // changes the address each run, so Sheets fetches fresh answers
+/** Run from the editor: list every clip with an empty Status, and remove the old weekly trigger if one is left. */
+function listVideos() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'checkVideos').forEach(t => ScriptApp.deleteTrigger(t));
+  const sh = videoTab_(ss_()), rows = videoRows_();
   sh.clearContents();
   sh.getRange(1, 1, 1, 5).setValues([['Move', 'Clip', 'Video ID', 'Status', 'Checked']]).setFontWeight('bold');
   sh.setFrozenRows(1);
-  sh.getRange(2, 1, n, 3).setValues(rows);
-  sh.getRange(2, 4, n, 1).setFormulas(rows.map(r => ['=IF(ISERROR(INDEX(IMPORTDATA("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=' +
-    r[2] + '&cb=' + stamp + '"),1,1)),"broken","ok")']));
-  let vals = [];
-  for (let i = 0; i < 24; i++) {                       // up to about 2 minutes for all the answers to arrive
-    SpreadsheetApp.flush(); Utilities.sleep(5000);
-    vals = sh.getRange(2, 4, n, 1).getDisplayValues();
-    if (vals.every(v => v[0] === 'ok' || v[0] === 'broken')) break;
-  }
-  const when = Utilities.formatDate(new Date(), CONFIG.TZ, 'MMM d, yyyy h:mm a');
-  sh.getRange(2, 4, n, 2).setValues(vals.map(v => [v[0] === 'ok' || v[0] === 'broken' ? v[0] : 'not checked', when]));
+  sh.getRange(2, 1, rows.length, 5).setValues(rows.map(r => r.concat(['', ''])));
   bumpCache_();
-  console.log('Video check: ' + vals.filter(v => v[0] === 'broken').length + ' broken of ' + n);
+  console.log('Video check: listed ' + rows.length + ' clips');
 }
 
-/** Run once from the editor: adds the Saturday 9 AM trigger (if missing) and does a first check right away. */
-function installVideoCheck() {
-  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'checkVideos'))
-    ScriptApp.newTrigger('checkVideos').timeBased().onWeekDay(ScriptApp.WeekDay.SATURDAY).atHour(9).inTimezone(CONFIG.TZ).create();
-  checkVideos();
-}
-
-/** IDs the last check (or the app) marked broken, for getAppData. */
+/** IDs marked broken in the tab, for getAppData. */
 function brokenVideos_(ss) {
   const sh = ss.getSheetByName(VIDEO_CHECK_TAB);
   if (!sh || sh.getLastRow() < 2) return [];

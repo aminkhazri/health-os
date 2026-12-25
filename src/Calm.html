@@ -146,4 +146,10 @@
   .pc-troph b { color: var(--sand); } .pc-troph span { color: var(--text-secondary); }
 
   @media (prefers-reduced-motion: reduce) { .upnext { background-position: right -20px bottom -6px; } }
+
+/* Demo clips: the player is given a wide 16:9 frame and cropped back to portrait. In a tall frame YouTube switches some clips to its
+   Shorts player, with its like, share and channel buttons on top; in a wide frame it uses the plain player, and a portrait clip fills the visible part exactly. 316.05% = (16/9)*(16/9) of the portrait width; -108.02% centres it. */
+.vid-frame iframe, .s-fig iframe, .gw-vid iframe { width: 316.05% !important; left: -108.02% !important; right: auto !important; }
+/* Guided player: keep the clip's row centred (its own "margin: 12px 0" was cancelling the centring on wide screens). */
+.gw-mid { margin-left: auto; margin-right: auto; }
 </style>
