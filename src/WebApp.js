@@ -8,7 +8,7 @@
 // Each workout ends with two isometric holds (no movement, ~8/10 effort): mostly at long muscle lengths, plus
 // the Copenhagen plank, which protects the groin in soccer.
 const WORKOUTS = {
-  A: ['Goblet squat', 'Dumbbell floor press', 'One-arm dumbbell row', 'Dumbbell Romanian deadlift', 'Dumbbell shoulder press', 'Band pull-apart',
+  A: ['Goblet squat', 'Dumbbell floor press', 'One-arm dumbbell row', 'Dumbbell Romanian deadlift', 'Dumbbell shoulder press', 'Bent-over rear delt raise',
       'Copenhagen plank', 'Side plank'],
   B: ['Bulgarian split squat', 'Single-leg Romanian deadlift', 'Dumbbell hip thrust', 'Heel-raised goblet squat', 'Standing calf raise', 'Dead bug',
       'Split squat bottom hold', 'Single-leg glute bridge hold'],
@@ -20,7 +20,7 @@ const WORKOUT_INFO = {
   day: { 3: 'C', 4: 'B', 6: 'A' },                 // ISO weekday -> planned workout: Wed upper, Thu legs, Sat full body (Dec 2026: UPS moved to Sunday evenings)
   targets: {
     'Goblet squat': '3 × 8–12', 'Dumbbell floor press': '3 × 8–12', 'One-arm dumbbell row': '3 × 10–12 each arm',
-    'Dumbbell Romanian deadlift': '3 × 10–12', 'Dumbbell shoulder press': '3 × 8–12', 'Band pull-apart': '2 × 15–20',
+    'Dumbbell Romanian deadlift': '3 × 10–12', 'Dumbbell shoulder press': '3 × 8–12', 'Bent-over rear delt raise': '2 × 12–15',
     'Bulgarian split squat': '3 × 8–10 each leg', 'Single-leg Romanian deadlift': '3 × 8–10 each leg', 'Dumbbell hip thrust': '3 × 10–15',
     'Heel-raised goblet squat': '2 × 12–15', 'Standing calf raise': '3 × 12–20', 'Dead bug': '2 × 8 each side, slow',
     'Push-up': '3 × as many as you can, minus 2', 'Band row': '3 × 12–15', 'Incline dumbbell press': '3 × 8–12',
@@ -98,7 +98,7 @@ function num_(v) { return (v === '' || v === null || isNaN(v)) ? null : Number(v
 // separate inbox project, so that one part is always read fresh.
 const CACHE_TTL = 21600;            // seconds (6 hours, the most CacheService allows)
 const CACHE_CHUNK = 30000;
-const CACHE_SHAPE = 'app13';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
+const CACHE_SHAPE = 'app14';          // change this whenever getAppData starts returning new fields, so old copies aren't served          // characters per cache entry; entries are capped at 100 KB
 function cache_() { return CacheService.getScriptCache(); }
 function bumpCache_() { cache_().put('gen', String(Date.now()), CACHE_TTL); }
 function cacheGet_(key) {

@@ -101,6 +101,7 @@ function routineSeconds_(routine) {
 // channels, and every move got a backup clip (VIDEO_BACKUPS below). VideoCheck.js keeps a list of them and records any that fail to play.
 // Dec 24 2026: two of those new clips (standing calf raise, dumbbell shrug) were removed by their channel; their backups became
 // the main clips and new backups were added.
+// Dec 26 2026: Band pull-apart (Workout A) became the Bent-over rear delt raise with dumbbells, since there's no band at home.
 // These are other people's videos; the app only plays them from YouTube, it doesn't copy them. To swap one, change its ID here.
 const VIDEOS = {
   // Added Dec 2026; each checked with YouTube's embed check (exists, can be played in the app). Warm-up drills: FIFA's official 11+ series.
@@ -134,7 +135,7 @@ const VIDEOS = {
 
   // Workout A
   'Goblet squat': 'lRYBbchqxtI', 'Dumbbell floor press': 'UBmpZ7l5Nlk', 'One-arm dumbbell row': 'WOnc1kTERm8',
-  'Dumbbell Romanian deadlift': 'hu3jRvTc_po', 'Dumbbell shoulder press': 'k6tzKisR3NY', 'Band pull-apart': 'SuvO4TBwSu4',
+  'Dumbbell Romanian deadlift': 'hu3jRvTc_po', 'Dumbbell shoulder press': 'k6tzKisR3NY', 'Bent-over rear delt raise': 'LsT-bR_zxLo',
   // Workout B
   'Bulgarian split squat': 'or1frhkjBDc', 'Single-leg Romanian deadlift': 'R_fJ6H3FlVw', 'Dumbbell hip thrust': 'QqtLsnNthbA',
   'Heel-raised goblet squat': 'whLoBR-2QJg', 'Standing calf raise': 'fZYTVO9-Ggk', 'Dead bug': 'DqLL45uk2Tk',
@@ -198,7 +199,7 @@ const VIDEO_BACKUPS = {
   'One-arm dumbbell row': 'zsqDaduikEU',
   'Dumbbell Romanian deadlift': 'fW8-0VV13w4',
   'Dumbbell shoulder press': 'e_R-s8Yw-B4',
-  'Band pull-apart': 'ctSWwZ33ylU',
+  'Bent-over rear delt raise': '3icYcehmnsY',
   'Bulgarian split squat': 'UwiKYIBPy-Y',
   'Single-leg Romanian deadlift': 's32cCgmRV3I',
   'Dumbbell hip thrust': 'wYT_Ru0yGD0',
