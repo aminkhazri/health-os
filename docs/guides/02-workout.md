@@ -27,7 +27,7 @@ Realistic target for Phase 1, with hard eating: about **4–8 lb** (149 → roug
 | One-arm dumbbell row | 3 × 10–12 each arm |
 | Dumbbell Romanian deadlift | 3 × 10–12 |
 | Dumbbell shoulder press | 3 × 8–12 |
-| Band pull-apart | 2 × 15–20 |
+| Bent-over rear delt raise | 2 × 12–15 |
 | **Hold:** Copenhagen plank (knee on a couch or chair) | 3 × 15–20 s each side |
 | **Hold:** Side plank | 2 × 30–45 s each side |
 
